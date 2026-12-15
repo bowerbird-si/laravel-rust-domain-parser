@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-domain-parser-conformance",
+    "description": "The PHP oracle for laravel-rust-domain-parser's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "jeremykendall/php-domain-parser": "6.5.0"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
