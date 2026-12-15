@@ -1,8 +1,8 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.5.12",
-        "icu": "76.1",
+        "php": "8.4.27",
+        "icu": "72.1",
         "packages": {
             "jeremykendall/php-domain-parser": "6.5.0",
             "psr/http-client": "1.0.3",
