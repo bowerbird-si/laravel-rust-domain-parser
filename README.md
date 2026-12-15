@@ -6,10 +6,7 @@
 
 Rust port of [`jeremykendall/php-domain-parser`](https://github.com/jeremykendall/php-domain-parser): Public Suffix List and IANA root-zone domain parser.
 
-It aims to produce the same output as the PHP package on Laravel for Rust, and is tested against fixtures
-that PHP itself generates.
-
-**Status:** in development, not released yet.
+It resolves hostnames into suffix, second-level domain, registrable domain, and subdomain components against the Mozilla Public Suffix List (ICANN and private sections) and the IANA Root Zone Database, with strict IDNA UTS #46 normalization, UTS #39 per-label mixed-script rejection, bounded list loaders, and a Laravel for Rust adapter (configuration, cache-backed refresher, and `ValidDomain` rule). It is tested against 166 PHP-generated fixtures and the official Mozilla PSL `tests.txt` suite.
 
 ## Quick start
 
@@ -19,10 +16,39 @@ laravel-rust-domain-parser = { git = "https://github.com/bowerbird-si/laravel-ru
 ```
 
 ```rust
-//! Quick start: the README shows this program, and CI builds and runs it.
+use laravel::Application;
+use laravel_rust_domain_parser::{
+    DomainParserError, DomainParserServiceProvider, Rules, TopLevelDomains, ValidDomain,
+};
 
-fn main() {
-    println!("laravel-rust-domain-parser {}", laravel_rust_domain_parser::version());
+#[laravel::input]
+#[validate(anyone)]
+struct TenantHostname {
+    #[validate(required, ValidDomain::new().icann())]
+    hostname: String,
+}
+
+fn main() -> Result<(), DomainParserError> {
+    let rules = Rules::bundled();
+    let resolved = rules.resolve(Some("docs.example.github.io"));
+    assert_eq!(resolved.suffix().value(), Some("github.io"));
+    assert_eq!(
+        resolved.registrable_domain().value(),
+        Some("example.github.io")
+    );
+    assert_eq!(resolved.sub_domain().value(), Some("docs"));
+    assert!(resolved.suffix().is_private());
+
+    let tlds = TopLevelDomains::bundled();
+    let iana = tlds.get_iana_domain(Some("www.example.com"))?;
+    assert_eq!(iana.suffix().value(), Some("com"));
+    assert!(iana.suffix().is_iana());
+
+    let _builder = Application::configure().with_providers(|providers| {
+        providers.add(DomainParserServiceProvider::new());
+    });
+
+    Ok(())
 }
 ```
 
@@ -45,11 +71,18 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Differences from PHP
 
-None yet. Every deliberate difference is listed here, with its reason.
+Every deliberate difference recorded as `diverged` in [`parity.toml`](https://github.com/bowerbird-si/laravel-rust-domain-parser/blob/main/parity.toml):
+
+- **Strict DNS, IDNA, and script validation (`domain.strict_validation`):** enforces DNS wire limits (253 ASCII bytes without trailing dot, 63 bytes per label, 127 labels), validates Punycode ACE labels on ASCII inputs, rejects percent-encoded ASCII bytes and non-STD3 punctuation, and rejects single-label cross-script homographs under the UTS #39 Highly Restrictive profile.
+- **Mozilla PSL Formal Algorithm in both sections (`rules.icann_formal_algorithm`):** applies the Formal Algorithm uniformly to both ICANN and private sections so only explicit rules, wildcards, and exceptions match; unlisted intermediate labels are not treated as ICANN suffixes.
+- **Bounded list loading and safe HTTP defaults (`rules.bounded_loading`):** enforces default byte and entry caps on string, file, and remote loaders (`4 MiB` / `200,000` rules for PSL; `512 KiB` / `50,000` entries for IANA), requires `https://` by default, disables HTTP redirects, and redacts URI credentials and query strings in errors.
+- **Rust value semantics instead of `__set_state()` (`php.set_state`):** uses `Clone`, `PartialEq`, `Eq`, and optional `serde` serialization rather than PHP's `var_export` hook.
 
 ## Installation and configuration
 
-See the [guide](https://github.com/bowerbird-si/laravel-rust-domain-parser/blob/main/docs/index.md).
+Use `laravel-rust-domain-parser` in Laravel for Rust 0.3 applications, or `laravel-rust-domain-parser-core` when you need only the framework-free parser. Register `DomainParserServiceProvider` to load `DOMAIN_PARSER_*` environment settings, expose the `DomainParser` singleton with cache-backed PSL and IANA refreshers, and enable the `ValidDomain` validation rule.
+
+See [Getting started](docs/getting-started.md) and [Configuration and validation](docs/configuration.md) for all environment variables, cache settings, and validation policies.
 
 ## Compatibility
 
@@ -79,7 +112,11 @@ sure, open an issue first.
 
 ## Credits
 
-Based on [jeremykendall/php-domain-parser](https://github.com/jeremykendall/php-domain-parser). Its licence notice is in [NOTICE](NOTICE).
+- Based on [jeremykendall/php-domain-parser](https://github.com/jeremykendall/php-domain-parser) (MIT).
+- Bundles a snapshot of the [Mozilla Public Suffix List](https://publicsuffix.org/) (MPL-2.0), synced with source URL, commit, and SHA-256 metadata by `scripts/sync-lists.sh`.
+- Bundles a snapshot of the [IANA Root Zone Database Top-Level Domain List](https://data.iana.org/TLD/tlds-alpha-by-domain.txt) (public domain factual root-zone registry).
+
+Full third-party notices are in [NOTICE](NOTICE).
 
 ## Status and licence
 
