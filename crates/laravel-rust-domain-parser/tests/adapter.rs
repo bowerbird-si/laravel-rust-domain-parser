@@ -71,18 +71,24 @@ fn config_defaults_validation_and_debug_redaction() {
     assert!(!debug.contains("topsecret"));
     assert!(!debug.contains("secret123"));
 
-    // Malformed credential-bearing URL lacking `://` must emit constant placeholder in both
-    // Debug and validation errors.
-    let mut malformed_cfg = cfg.clone();
-    malformed_cfg.psl_url = "user:malformedsecret@mirror.example.com/psl.dat?tok=leakme".to_owned();
-    let malformed_debug = format!("{malformed_cfg:?}");
-    assert!(malformed_debug.contains(REDACTED_INVALID_URI));
-    assert!(!malformed_debug.contains("malformedsecret"));
-    assert!(!malformed_debug.contains("leakme"));
-    let malformed_err = malformed_cfg.validate().unwrap_err().to_string();
-    assert!(malformed_err.contains(REDACTED_INVALID_URI));
-    assert!(!malformed_err.contains("malformedsecret"));
-    assert!(!malformed_err.contains("leakme"));
+    // Malformed credential-bearing URLs (missing `://` or missing host with secret in port slot)
+    // must emit constant placeholder in both Debug and validation errors.
+    for bad_url in [
+        "user:malformedsecret@mirror.example.com/psl.dat?tok=leakme",
+        "https://:malformedsecret/psl.dat?tok=leakme",
+        "https://user@:malformedsecret/psl.dat",
+    ] {
+        let mut malformed_cfg = cfg.clone();
+        malformed_cfg.psl_url = bad_url.to_owned();
+        let malformed_debug = format!("{malformed_cfg:?}");
+        assert!(malformed_debug.contains(REDACTED_INVALID_URI));
+        assert!(!malformed_debug.contains("malformedsecret"));
+        assert!(!malformed_debug.contains("leakme"));
+        let malformed_err = malformed_cfg.validate().unwrap_err().to_string();
+        assert!(malformed_err.contains(REDACTED_INVALID_URI));
+        assert!(!malformed_err.contains("malformedsecret"));
+        assert!(!malformed_err.contains("leakme"));
+    }
 
     // Plaintext HTTP rejected by default.
     let mut http_cfg = cfg.clone();
@@ -180,14 +186,30 @@ async fn validation_rule_enforces_policies_and_security_bounds() {
         }))
         .await
         .assert_ok();
-    // Bare ICANN suffix `co.uk` is rejected by `icann_only`, while `iana_only` only checks TLD `uk`.
+    // Explicit policy boundary checks for bare ICANN suffix `co.uk` across all 5 policies:
+    // - KnownPublicSuffix (`any_known`), Icann (`icann_only`), Private (`private_only`), and
+    //   AnyRegistrable (`custom_tld`) all REJECT `co.uk`.
+    // - Iana (`iana_only`) checks only single-label root-zone TLD `uk` and accepts `co.uk`.
     app.post("/domains")
-        .json(json!({
-            "any_known": "www.example.com",
-            "icann_only": "co.uk"
-        }))
+        .json(json!({ "any_known": "co.uk" }))
         .await
         .assert_status(422);
+    app.post("/domains")
+        .json(json!({ "any_known": "www.example.com", "icann_only": "co.uk" }))
+        .await
+        .assert_status(422);
+    app.post("/domains")
+        .json(json!({ "any_known": "www.example.com", "private_only": "co.uk" }))
+        .await
+        .assert_status(422);
+    app.post("/domains")
+        .json(json!({ "any_known": "www.example.com", "custom_tld": "co.uk" }))
+        .await
+        .assert_status(422);
+    app.post("/domains")
+        .json(json!({ "any_known": "www.example.com", "iana_only": "co.uk" }))
+        .await
+        .assert_ok();
 }
 
 #[laravel::test]
@@ -354,17 +376,17 @@ async fn incomplete_and_empty_snapshots_are_rejected_from_remote_and_cache() {
     app.scope(|| async {
         let valid_psl = "\
 // ===BEGIN ICANN DOMAINS===
-io
+io // country TLD
 // ===END ICANN DOMAINS===
 // ===BEGIN PRIVATE DOMAINS===
-github.io
+github.io // GitHub Pages inline comment
 // ===END PRIVATE DOMAINS===
 ";
         let valid_iana = "# Version 2026121599, Last Updated Tue Dec 15 07:07:01 2026 UTC\nIO\n";
 
         let parser = laravel::resolve::<DomainParser>().await.unwrap();
 
-        // Populate healthy active snapshots and cache.
+        // Populate healthy active snapshots and cache (including inline-annotated private suffix).
         {
             let _http = client::fake()
                 .with(psl_url, valid_psl)
@@ -373,7 +395,37 @@ github.io
             parser.refresh_tlds().await.unwrap();
         }
         assert!(parser.resolve(Some("github.io")).registrable_domain().value().is_none());
+        assert_eq!(
+            parser.resolve(Some("docs.example.github.io")).suffix().value(),
+            Some("github.io")
+        );
         assert!(parser.get_iana_domain(Some("app.io")).is_ok());
+
+        // HTTP 206 Partial Content must be rejected for BOTH PSL and IANA refreshes, preserving
+        // active snapshots and cached entries.
+        {
+            let _http = client::fake()
+                .with(psl_url, client::response().status(206).body(valid_psl))
+                .with(iana_url, client::response().status(206).body(valid_iana));
+            let psl_err = parser.refresh_rules().await.unwrap_err();
+            assert!(matches!(
+                psl_err,
+                DomainParserError::LoadResource(LoadResourceError::UnexpectedStatusCode {
+                    status_code: 206,
+                    ..
+                })
+            ));
+            let iana_err = parser.refresh_tlds().await.unwrap_err();
+            assert!(matches!(
+                iana_err,
+                DomainParserError::LoadResource(LoadResourceError::UnexpectedStatusCode {
+                    status_code: 206,
+                    ..
+                })
+            ));
+            assert!(parser.resolve(Some("github.io")).registrable_domain().value().is_none());
+            assert!(parser.get_iana_domain(Some("app.io")).is_ok());
+        }
 
         // Remote refresh with empty, unclosed, or ICANN-only truncated PSL must fail AND preserve
         // both the active snapshot and the healthy cache entry.
@@ -504,8 +556,13 @@ async fn real_http_client_maps_error_statuses_and_storage_factory_honors_prefix_
             assert!(!err_text.contains("baresecret"));
         }
 
-        // Verify StorageFactory caches under its custom prefix and serves subsequent hits from cache.
+        // Verify StorageFactory stores under its exact custom prefix and honors its explicit TTL.
         {
+            let short_psl = factory
+                .create_public_suffix_list_storage("factory_ttl:", Some(Duration::from_millis(50)));
+            let short_iana = factory
+                .create_top_level_domain_list_storage("factory_ttl:", Some(Duration::from_millis(50)));
+
             let http = client::fake()
                 .with(
                     psl_url,
@@ -515,17 +572,30 @@ async fn real_http_client_maps_error_statuses_and_storage_factory_honors_prefix_
                     iana_url,
                     "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nEXAMPLE\n",
                 );
-            let r1 = psl_storage.get(psl_url).await.unwrap();
-            let _r2 = psl_storage.get(psl_url).await.unwrap();
+            let r1 = short_psl.get(psl_url).await.unwrap();
+            let _r2 = short_psl.get(psl_url).await.unwrap();
             assert!(r1.resolve(Some("tenant.apps.example")).suffix().is_private());
 
-            let t1 = iana_storage.get(iana_url).await.unwrap();
-            let _t2 = iana_storage.get(iana_url).await.unwrap();
+            let t1 = short_iana.get(iana_url).await.unwrap();
+            let _t2 = short_iana.get(iana_url).await.unwrap();
             assert_eq!(t1.version(), "2026121500");
-
             http.assert_sent_count(2);
-            assert!(psl_storage.delete(psl_url).await);
-            assert!(iana_storage.delete(iana_url).await);
+
+            // Confirm the exact versioned keys exist under the custom prefix in Laravel's cache.
+            let repo = laravel::cache::manager().default_store().unwrap();
+            let expected_psl_key = cache_key("factory_ttl:psl:", psl_url);
+            let expected_iana_key = cache_key("factory_ttl:iana:", iana_url);
+            assert!(repo.get::<String>(&expected_psl_key).await.unwrap().is_some());
+            assert!(repo.get::<String>(&expected_iana_key).await.unwrap().is_some());
+
+            // Wait past the 50ms TTL and verify both entries expire and re-fetch over HTTP.
+            tokio::time::sleep(Duration::from_millis(80)).await;
+            let _r3 = short_psl.get(psl_url).await.unwrap();
+            let _t3 = short_iana.get(iana_url).await.unwrap();
+            http.assert_sent_count(4);
+
+            assert!(short_psl.delete(psl_url).await);
+            assert!(short_iana.delete(iana_url).await);
         }
     })
     .await;

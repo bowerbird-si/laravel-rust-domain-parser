@@ -68,8 +68,10 @@ async fn download_bounded(uri: &str, limits: FetchLimits) -> Result<String, Load
             .await
             .map_err(|err| transport_err(&shown, &err))?;
 
+        // Require exact `200 OK` so `206 Partial Content` or other non-full responses can never
+        // overwrite a healthy cached or active snapshot with a truncated list.
         let status = response.status().as_u16();
-        if status >= 400 || !response.successful() {
+        if status != 200 {
             return Err(LoadResourceError::UnexpectedStatusCode {
                 uri: shown.clone(),
                 status_code: status,

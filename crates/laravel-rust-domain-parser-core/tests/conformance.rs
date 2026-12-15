@@ -126,7 +126,14 @@ fn assert_registered_name_matches(id: &str, expected: &Value, actual: &Registere
         actual.to_unicode().value(),
         "case {id}: unicode"
     );
-    assert_eq!(actual.iter().count(), actual.len(), "case {id}: iter().count()");
+    let exp_labels: Vec<&str> = expected["labels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    let iter_labels: Vec<&str> = actual.iter().map(String::as_str).collect();
+    assert_eq!(exp_labels, iter_labels, "case {id}: iter()");
     assert_eq!(
         serde_json::to_value(actual).unwrap(),
         expected["value"],

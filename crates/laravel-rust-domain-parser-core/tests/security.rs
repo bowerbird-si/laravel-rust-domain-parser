@@ -208,12 +208,25 @@ fn redacts_uri_secrets_and_enforces_https_by_default() {
         redact_uri("https://user:secret@mirror.example.com/psl.dat?token=abc#frag"),
         "https://mirror.example.com/psl.dat"
     );
-    // Malformed credential-bearing inputs lacking `://` must emit a constant placeholder.
-    assert_eq!(
-        redact_uri("user:secret@mirror.example.com/psl.dat?token=abc"),
-        REDACTED_INVALID_URI
-    );
-    assert_eq!(redact_uri("not a url at all"), REDACTED_INVALID_URI);
+    // Malformed credential-bearing inputs lacking `://` or valid host[:port] must emit placeholder.
+    for bad_uri in [
+        "user:secret@mirror.example.com/psl.dat?token=abc",
+        "not a url at all",
+        "https://:mysecret/psl.dat",
+        "https://user@:mysecret/psl.dat",
+        "https://mirror.example.com:notaport/psl.dat",
+        "https://mirror.example.com\\Lists\\PSL.dat",
+    ] {
+        assert_eq!(
+            redact_uri(bad_uri),
+            REDACTED_INVALID_URI,
+            "expected `{bad_uri}` to redact to placeholder"
+        );
+        assert!(
+            validate_fetch_uri(bad_uri, true).is_err(),
+            "expected malformed URI `{bad_uri}` to fail validation"
+        );
+    }
     assert!(validate_fetch_uri("https://publicsuffix.org/list/public_suffix_list.dat", false).is_ok());
     assert!(matches!(
         validate_fetch_uri("http://publicsuffix.org/list/public_suffix_list.dat", false),
@@ -397,6 +410,32 @@ fn cache_key_preserves_case_sensitive_components_and_versions_prefix() {
     assert_ne!(k1, diff_path);
     assert_ne!(k1, diff_query);
     assert_ne!(auth_upper, auth_lower);
+
+    // Backslash path separators must not be lowercased into the authority in cache_key.
+    let bs_upper = cache_key("pdp:", "https://mirror.example.com\\Lists\\PSL.dat");
+    let bs_lower = cache_key("pdp:", "https://mirror.example.com\\lists\\psl.dat");
+    assert_ne!(bs_upper, bs_lower);
+
+    // Inline `//` annotations after whitespace must NOT drop valid PSL rules.
+    let annotated = "\
+// ===BEGIN ICANN DOMAINS===
+io // country TLD
+// ===END ICANN DOMAINS===
+// ===BEGIN PRIVATE DOMAINS===
+github.io // GitHub Pages
+// ===END PRIVATE DOMAINS===
+";
+    let rules = Rules::from_str_with_limits(annotated, ParseLimits::strict_psl()).unwrap();
+    let res = rules.resolve(Some("docs.example.github.io"));
+    assert_eq!(res.suffix().value(), Some("github.io"));
+    assert!(res.suffix().is_private());
+    assert!(
+        rules
+            .resolve(Some("github.io"))
+            .registrable_domain()
+            .value()
+            .is_none()
+    );
 }
 
 #[test]

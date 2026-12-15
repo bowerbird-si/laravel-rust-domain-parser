@@ -75,15 +75,62 @@ impl Default for FetchLimits {
 /// `scheme://authority` structure, ensuring malformed credential-bearing values are never echoed.
 pub const REDACTED_INVALID_URI: &str = "<redacted-invalid-uri>";
 
+/// Validates the `host[:port]` portion of an authority after stripping any `userinfo@` prefix.
+///
+/// Rejects empty hosts, credential-like text in the port position (such as `:secret`), non-numeric
+/// or out-of-range ports, backslashes, and malformed IPv6 brackets.
+fn is_valid_hostport(hostport: &str) -> bool {
+    if hostport.is_empty() || hostport.bytes().any(|b| b <= 0x20 || b == 0x7f || b == b'\\') {
+        return false;
+    }
+    if let Some(rest) = hostport.strip_prefix('[') {
+        let Some((ipv6, after_bracket)) = rest.split_once(']') else {
+            return false;
+        };
+        if ipv6.is_empty()
+            || !ipv6
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() || matches!(b, b':' | b'.'))
+        {
+            return false;
+        }
+        return match after_bracket {
+            "" => true,
+            port_part => port_part.strip_prefix(':').is_some_and(|p| {
+                !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok()
+            }),
+        };
+    }
+
+    let (host, port) = match hostport.split_once(':') {
+        Some((h, p)) => (h, Some(p)),
+        None => (hostport, None),
+    };
+    if host.is_empty()
+        || !host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.'))
+    {
+        return false;
+    }
+    if let Some(p) = port
+        && (p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) || p.parse::<u16>().is_err())
+    {
+        return false;
+    }
+    true
+}
+
 /// Redacts userinfo (`user:pass@`), query strings (`?token=...`), and fragments (`#...`) from a
 /// URI before placing it in errors or logs.
 ///
-/// Malformed strings without a valid `scheme://host` structure return [`REDACTED_INVALID_URI`]
-/// so raw configuration values containing credentials or tokens are never echoed.
+/// Malformed strings without a valid `scheme://host[:port]` authority return
+/// [`REDACTED_INVALID_URI`] so raw configuration values containing credentials or tokens are never
+/// echoed.
 #[must_use]
 pub fn redact_uri(uri: &str) -> String {
     let trimmed = uri.trim();
-    if trimmed.is_empty() || trimmed.bytes().any(|b| b <= 0x20 || b == 0x7f) {
+    if trimmed.is_empty() || trimmed.bytes().any(|b| b <= 0x20 || b == 0x7f || b == b'\\') {
         return REDACTED_INVALID_URI.to_owned();
     }
     let without_frag = trimmed.split('#').next().unwrap_or(trimmed);
@@ -103,22 +150,23 @@ pub fn redact_uri(uri: &str) -> String {
         Some(idx) => (&rest[..idx], &rest[idx..]),
         None => (rest, ""),
     };
-    let host = authority.rsplit('@').next().unwrap_or(authority);
-    if host.is_empty() {
+    let hostport = authority.rsplit('@').next().unwrap_or(authority);
+    if !is_valid_hostport(hostport) {
         return REDACTED_INVALID_URI.to_owned();
     }
-    format!("{scheme}://{host}{path}")
+    format!("{scheme}://{hostport}{path}")
 }
 
-/// Validates a remote fetch URI against scheme and basic syntax policy.
+/// Validates a remote fetch URI against scheme and authority syntax policy.
 ///
 /// # Errors
 ///
 /// Returns [`LoadResourceError::InvalidUri`] or [`LoadResourceError::DisallowedScheme`] if `uri`
-/// is empty, contains whitespace/control bytes, or uses a disallowed scheme.
+/// is empty, contains whitespace/control bytes or backslashes, lacks a valid `host[:port]`
+/// authority, or uses a disallowed scheme.
 pub fn validate_fetch_uri(uri: &str, allow_http: bool) -> Result<(), LoadResourceError> {
     let trimmed = uri.trim();
-    if trimmed.is_empty() || trimmed.bytes().any(|b| b <= 0x20 || b == 0x7f) {
+    if trimmed.is_empty() || trimmed.bytes().any(|b| b <= 0x20 || b == 0x7f || b == b'\\') {
         return Err(LoadResourceError::InvalidUri { uri: redact_uri(uri) });
     }
     let Some((scheme, rest)) = trimmed.split_once("://") else {
@@ -132,7 +180,10 @@ pub fn validate_fetch_uri(uri: &str, allow_http: bool) -> Result<(), LoadResourc
             return Err(LoadResourceError::DisallowedScheme { uri: redact_uri(uri) });
         }
     }
-    if rest.is_empty() || rest.starts_with('/') {
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..authority_end];
+    let hostport = authority.rsplit('@').next().unwrap_or(authority);
+    if !is_valid_hostport(hostport) {
         return Err(LoadResourceError::InvalidUri { uri: redact_uri(uri) });
     }
     Ok(())
@@ -145,7 +196,7 @@ fn canonicalize_uri_for_cache_key(uri: &str) -> String {
     let Some((scheme, rest)) = uri.split_once("://") else {
         return uri.to_owned();
     };
-    let split_idx = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let split_idx = rest.find(['/', '\\', '?', '#']).unwrap_or(rest.len());
     let (authority, tail) = rest.split_at(split_idx);
     let scheme_lower = scheme.to_ascii_lowercase();
     match authority.rsplit_once('@') {

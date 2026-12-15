@@ -437,7 +437,8 @@ tests = [
 [[ability]]
 id = "storage.factory"
 upstream = "PsrStorageFactory::createPublicSuffixListStorage($cachePrefix, $cacheTtl), createTopLevelDomainListStorage($cachePrefix, $cacheTtl)"
-status = "covered"
+status = "diverged"
+reason = "StorageFactory accepts cache_prefix and cache_ttl: Option<Duration>. When cache_ttl is None, it falls back to DomainParserConfig::cache_ttl (24 hours by default) rather than forwarding an unset TTL to the cache backend."
 tests = [
   "crates/laravel-rust-domain-parser/tests/adapter.rs::real_http_client_maps_error_statuses_and_storage_factory_honors_prefix_and_ttl",
 ]

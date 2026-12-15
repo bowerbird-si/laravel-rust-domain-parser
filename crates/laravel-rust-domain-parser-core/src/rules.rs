@@ -401,7 +401,17 @@ impl Rules {
                 }
                 continue;
             }
-            if line.contains("//") || section == PslSection::None {
+            if line.starts_with("//") || section == PslSection::None {
+                continue;
+            }
+
+            // Per the PSL Entry Specification, each rule line is read only up to the first
+            // whitespace so inline annotations (e.g. `github.io // hosted pages`) do not discard
+            // the rule.
+            let Some(rule_token) = line.split_whitespace().next() else {
+                continue;
+            };
+            if rule_token.starts_with("//") {
                 continue;
             }
 
@@ -413,7 +423,7 @@ impl Rules {
                 });
             }
 
-            let (labels, is_exception) = parse_rule_line(line, limits.max_labels_per_rule)?;
+            let (labels, is_exception) = parse_rule_line(rule_token, limits.max_labels_per_rule)?;
             match section {
                 PslSection::Icann => icann.insert(&labels, is_exception),
                 PslSection::Private => private.insert(&labels, is_exception),

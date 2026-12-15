@@ -56,7 +56,9 @@ impl TopLevelDomainsClient for DynTldsClient {
 /// Resolution methods read the active in-memory snapshots without blocking on network or cache I/O.
 /// Calling [`DomainParser::load_rules`] or [`DomainParser::refresh_rules`] validates fetched lists
 /// completely before caching or swapping the active snapshot, so a failed or malformed refresh
-/// never disrupts ongoing domain resolution.
+/// never disrupts ongoing domain resolution. Publication is serialized per list across a
+/// `DomainParser` instance and its clones (independent `DomainParser` instances sharing a cache
+/// backend hold separate locks).
 #[derive(Clone)]
 pub struct DomainParser {
     config: DomainParserConfig,
