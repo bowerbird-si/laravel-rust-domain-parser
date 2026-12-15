@@ -1,0 +1,17 @@
+{
+  "cases": [
+    { "id": "idna-to-ascii-plain", "fn": "idna.to_ascii", "in": { "domain": "Example.COM", "mode": "idna2008" } },
+    { "id": "idna-to-ascii-unicode-idna2008", "fn": "idna.to_ascii", "in": { "domain": "www.faß.de", "mode": "idna2008" } },
+    { "id": "idna-to-ascii-unicode-idna2003", "fn": "idna.to_ascii", "in": { "domain": "www.faß.de", "mode": "idna2003" } },
+    { "id": "idna-to-ascii-cjk", "fn": "idna.to_ascii", "in": { "domain": "食狮.公司.cn", "mode": "idna2008" } },
+    { "id": "idna-to-ascii-arabic", "fn": "idna.to_ascii", "in": { "domain": "الاعلى-للاتصالات.قطر", "mode": "idna2008" } },
+    { "id": "idna-to-ascii-disallowed", "fn": "idna.to_ascii", "in": { "domain": "a⒈com", "mode": "idna2008" } },
+    { "id": "idna-to-ascii-leading-hyphen", "fn": "idna.to_ascii", "in": { "domain": "-faß.de", "mode": "idna2008" } },
+    { "id": "idna-to-ascii-trailing-hyphen", "fn": "idna.to_ascii", "in": { "domain": "faß-.de", "mode": "idna2008" } },
+    { "id": "idna-to-ascii-bidi-violation", "fn": "idna.to_ascii", "in": { "domain": "a\u05d0.example", "mode": "idna2008" } },
+    { "id": "idna-to-unicode-plain", "fn": "idna.to_unicode", "in": { "domain": "example.com", "mode": "idna2008" } },
+    { "id": "idna-to-unicode-punycode-cjk", "fn": "idna.to_unicode", "in": { "domain": "www.xn--85x722f.xn--55qx5d.cn", "mode": "idna2008" } },
+    { "id": "idna-to-unicode-punycode-eszett", "fn": "idna.to_unicode", "in": { "domain": "www.xn--fa-hia.de", "mode": "idna2008" } },
+    { "id": "idna-to-unicode-punycode-cyrillic", "fn": "idna.to_unicode", "in": { "domain": "xn--d1acpjx3f.xn--p1ai", "mode": "idna2008" } }
+  ]
+}

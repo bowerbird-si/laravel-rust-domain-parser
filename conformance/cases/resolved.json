@@ -1,0 +1,28 @@
+{
+  "cases": [
+    { "id": "resolved-from-icann-basic", "fn": "resolved.from", "in": { "kind": "icann", "domain": "www.ulb.ac.be", "suffix_length": 2 } },
+    { "id": "resolved-from-icann-absolute", "fn": "resolved.from", "in": { "kind": "icann", "domain": "www.ulb.ac.be.", "suffix_length": 2 } },
+    { "id": "resolved-from-private-basic", "fn": "resolved.from", "in": { "kind": "private", "domain": "app.thephpleague.github.io", "suffix_length": 2 } },
+    { "id": "resolved-from-iana-basic", "fn": "resolved.from", "in": { "kind": "iana", "domain": "www.example.com" } },
+    { "id": "resolved-from-unknown-no-suffix", "fn": "resolved.from", "in": { "kind": "unknown", "domain": "faketld", "suffix_length": 0 } },
+    { "id": "resolved-from-unknown-with-suffix", "fn": "resolved.from", "in": { "kind": "unknown", "domain": "www.example.faketld", "suffix_length": 1 } },
+    { "id": "resolved-from-icann-identical-fails", "fn": "resolved.from", "in": { "kind": "icann", "domain": "co.uk", "suffix_length": 2 } },
+    { "id": "resolved-from-icann-single-label-fails", "fn": "resolved.from", "in": { "kind": "icann", "domain": "localhost", "suffix_length": 1 } },
+    { "id": "resolved-to-ascii-and-unicode", "fn": "resolved.from", "in": { "kind": "icann", "domain": "www.食狮.公司.cn", "suffix_length": 2 } },
+    { "id": "resolved-with-root-label", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "www.example.com", "suffix_length": 1, "op": "with_root_label" } },
+    { "id": "resolved-without-root-label", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "www.example.com.", "suffix_length": 1, "op": "without_root_label" } },
+    { "id": "resolved-with-suffix-string", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "example.com", "suffix_length": 1, "op": "with_suffix", "suffix_kind": "unknown", "arg": "be" } },
+    { "id": "resolved-with-suffix-private", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "example.com", "suffix_length": 1, "op": "with_suffix", "suffix_kind": "private", "arg": "github.io" } },
+    { "id": "resolved-with-suffix-null", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "www.example.com", "suffix_length": 1, "op": "with_suffix", "suffix_kind": "unknown", "arg": null } },
+    { "id": "resolved-with-suffix-idn-normalizes", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "example.com", "suffix_length": 1, "op": "with_suffix", "suffix_kind": "icann", "arg": "рф" } },
+    { "id": "resolved-with-subdomain-add", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "example.com", "suffix_length": 1, "op": "with_subdomain", "arg": "www" } },
+    { "id": "resolved-with-subdomain-remove", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "www.example.com", "suffix_length": 1, "op": "with_subdomain", "arg": null } },
+    { "id": "resolved-with-subdomain-ip-like", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "example.com", "suffix_length": 1, "op": "with_subdomain", "arg": "192.0.2.1" } },
+    { "id": "resolved-with-subdomain-empty-fails", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "www.example.com", "suffix_length": 1, "op": "with_subdomain", "arg": "" } },
+    { "id": "resolved-with-subdomain-no-suffix-fails", "fn": "resolved.mutate", "in": { "kind": "unknown", "domain": "localhost", "suffix_length": 0, "op": "with_subdomain", "arg": "www" } },
+    { "id": "resolved-with-sld-basic", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "www.example.co.uk", "suffix_length": 2, "op": "with_sld", "arg": "shop" } },
+    { "id": "resolved-with-sld-trailing-dot", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "www.example.co.uk", "suffix_length": 2, "op": "with_sld", "arg": "shop." } },
+    { "id": "resolved-with-sld-multilabel-fails", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "www.example.com", "suffix_length": 1, "op": "with_sld", "arg": "foo.bar" } },
+    { "id": "resolved-with-sld-null-fails", "fn": "resolved.mutate", "in": { "kind": "icann", "domain": "www.example.com", "suffix_length": 1, "op": "with_sld", "arg": null } }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "cases": [
+    { "id": "tlds-metadata-custom", "fn": "tlds.from_string", "in": { "content": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nCOM\nORG\nXN--P1AI\nXN--WGV71A\n" } },
+    { "id": "tlds-from-string-empty-fails", "fn": "tlds.from_string", "in": { "content": "" } },
+    { "id": "tlds-from-string-invalid-header-fails", "fn": "tlds.from_string", "in": { "content": "# Version 2026121500\nCOM\n" } },
+    { "id": "tlds-from-string-header-not-first-fails", "fn": "tlds.from_string", "in": { "content": "COM\n# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nORG\n" } },
+    { "id": "tlds-from-string-double-header-fails", "fn": "tlds.from_string", "in": { "content": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nCOM\n# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nORG\n" } },
+    { "id": "tlds-from-string-multilabel-fails", "fn": "tlds.from_string", "in": { "content": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nCOM\nCO.UK\n" } },
+    { "id": "tlds-from-string-invalid-tld-fails", "fn": "tlds.from_string", "in": { "content": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nCOM\n%ef%bc%85%ef%bc%94%ef%bc%91\n" } },
+    { "id": "tlds-from-path-missing", "fn": "tlds.from_path", "in": { "path": "/nonexistent/path/tlds-alpha-by-domain.txt" } },
+    { "id": "tlds-resolve-com", "fn": "tlds.resolve", "in": { "method": "resolve", "host": "EXAMPLE.COM" } },
+    { "id": "tlds-resolve-absolute", "fn": "tlds.resolve", "in": { "method": "resolve", "host": "example.com." } },
+    { "id": "tlds-resolve-idn-unicode", "fn": "tlds.resolve", "in": { "method": "resolve", "host": "пример.рф" } },
+    { "id": "tlds-resolve-idn-punycode", "fn": "tlds.resolve", "in": { "method": "resolve", "host": "example.xn--p1ai" } },
+    { "id": "tlds-resolve-unknown-tld", "fn": "tlds.resolve", "in": { "method": "resolve", "host": "example.invalidtld" } },
+    { "id": "tlds-resolve-single-label", "fn": "tlds.resolve", "in": { "method": "resolve", "host": "localhost" } },
+    { "id": "tlds-resolve-invalid-host", "fn": "tlds.resolve", "in": { "method": "resolve", "host": "###" } },
+    { "id": "tlds-get-iana-com", "fn": "tlds.resolve", "in": { "method": "getIANADomain", "host": "www.example.com" } },
+    { "id": "tlds-get-iana-idn", "fn": "tlds.resolve", "in": { "method": "getIANADomain", "host": "пример.рф" } },
+    { "id": "tlds-get-iana-unknown-fails", "fn": "tlds.resolve", "in": { "method": "getIANADomain", "host": "example.invalidtld" } },
+    { "id": "tlds-get-iana-single-label-fails", "fn": "tlds.resolve", "in": { "method": "getIANADomain", "host": "localhost" } },
+    { "id": "tlds-get-iana-invalid-fails", "fn": "tlds.resolve", "in": { "method": "getIANADomain", "host": "###" } }
+  ]
+}

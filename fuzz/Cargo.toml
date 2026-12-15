@@ -1,0 +1,33 @@
+[package]
+name = "laravel-rust-domain-parser-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+laravel-rust-domain-parser-core = { path = "../crates/laravel-rust-domain-parser-core" }
+
+[[bin]]
+name = "domain_parse"
+path = "fuzz_targets/domain_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "psl_parse"
+path = "fuzz_targets/psl_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "iana_parse"
+path = "fuzz_targets/iana_parse.rs"
+test = false
+doc = false
+bench = false

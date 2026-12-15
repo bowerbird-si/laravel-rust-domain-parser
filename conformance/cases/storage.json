@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "id": "storage-resource-uris", "fn": "storage.uris", "in": {} },
+    { "id": "storage-rules-cache-miss-then-hit", "fn": "storage.rules_flow", "in": { "uri": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200, "body": "// ===BEGIN ICANN DOMAINS===\nexample\n// ===END ICANN DOMAINS===\n", "host": "app.example" } },
+    { "id": "storage-rules-http-404-fails", "fn": "storage.rules_flow", "in": { "uri": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 404, "body": "Not Found", "host": "app.example" } },
+    { "id": "storage-rules-http-500-fails", "fn": "storage.rules_flow", "in": { "uri": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 500, "body": "Server Error", "host": "app.example" } },
+    { "id": "storage-rules-invalid-body-fails", "fn": "storage.rules_flow", "in": { "uri": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200, "body": "// ===BEGIN ICANN DOMAINS===\na⒈com\n// ===END ICANN DOMAINS===\n", "host": "app.example" } },
+    { "id": "storage-tlds-cache-miss-then-hit", "fn": "storage.tlds_flow", "in": { "uri": "https://data.iana.org/TLD/tlds-alpha-by-domain.txt", "status": 200, "body": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nEXAMPLE\n", "host": "app.example" } },
+    { "id": "storage-tlds-http-503-fails", "fn": "storage.tlds_flow", "in": { "uri": "https://data.iana.org/TLD/tlds-alpha-by-domain.txt", "status": 503, "body": "Unavailable", "host": "app.example" } },
+    { "id": "storage-tlds-invalid-body-fails", "fn": "storage.tlds_flow", "in": { "uri": "https://data.iana.org/TLD/tlds-alpha-by-domain.txt", "status": 200, "body": "NOT A VALID HEADER\nCOM\n", "host": "app.example" } }
+  ]
+}

@@ -1,0 +1,773 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "icu": "76.1",
+        "packages": {
+            "jeremykendall/php-domain-parser": "6.5.0",
+            "psr/http-client": "1.0.3",
+            "psr/http-factory": "1.1.0",
+            "psr/http-message": "2.0",
+            "psr/simple-cache": "3.0.0"
+        }
+    },
+    "group": "resolved",
+    "cases": [
+        {
+            "id": "resolved-from-icann-basic",
+            "fn": "resolved.from",
+            "in": {
+                "kind": "icann",
+                "domain": "www.ulb.ac.be",
+                "suffix_length": 2
+            },
+            "out": {
+                "ok": {
+                    "value": "www.ulb.ac.be",
+                    "to_string": "www.ulb.ac.be",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "www.ulb.ac.be",
+                    "registrable_domain": "ulb.ac.be",
+                    "second_level_domain": "ulb",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "ac.be",
+                        "to_string": "ac.be",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "ac.be",
+                        "unicode": "ac.be"
+                    },
+                    "ascii": "www.ulb.ac.be",
+                    "unicode": "www.ulb.ac.be"
+                }
+            }
+        },
+        {
+            "id": "resolved-from-icann-absolute",
+            "fn": "resolved.from",
+            "in": {
+                "kind": "icann",
+                "domain": "www.ulb.ac.be.",
+                "suffix_length": 2
+            },
+            "out": {
+                "ok": {
+                    "value": "www.ulb.ac.be.",
+                    "to_string": "www.ulb.ac.be.",
+                    "count": 5,
+                    "is_absolute": true,
+                    "domain": "www.ulb.ac.be.",
+                    "registrable_domain": "ulb.ac.be",
+                    "second_level_domain": "ulb",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "ac.be",
+                        "to_string": "ac.be",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "ac.be",
+                        "unicode": "ac.be"
+                    },
+                    "ascii": "www.ulb.ac.be.",
+                    "unicode": "www.ulb.ac.be."
+                }
+            }
+        },
+        {
+            "id": "resolved-from-private-basic",
+            "fn": "resolved.from",
+            "in": {
+                "kind": "private",
+                "domain": "app.thephpleague.github.io",
+                "suffix_length": 2
+            },
+            "out": {
+                "ok": {
+                    "value": "app.thephpleague.github.io",
+                    "to_string": "app.thephpleague.github.io",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "app.thephpleague.github.io",
+                    "registrable_domain": "thephpleague.github.io",
+                    "second_level_domain": "thephpleague",
+                    "sub_domain": "app",
+                    "suffix": {
+                        "value": "github.io",
+                        "to_string": "github.io",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": false,
+                        "is_private": true,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "github.io",
+                        "unicode": "github.io"
+                    },
+                    "ascii": "app.thephpleague.github.io",
+                    "unicode": "app.thephpleague.github.io"
+                }
+            }
+        },
+        {
+            "id": "resolved-from-iana-basic",
+            "fn": "resolved.from",
+            "in": {
+                "kind": "iana",
+                "domain": "www.example.com"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com",
+                    "to_string": "www.example.com",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "www.example.com",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": true,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "www.example.com",
+                    "unicode": "www.example.com"
+                }
+            }
+        },
+        {
+            "id": "resolved-from-unknown-no-suffix",
+            "fn": "resolved.from",
+            "in": {
+                "kind": "unknown",
+                "domain": "faketld",
+                "suffix_length": 0
+            },
+            "out": {
+                "ok": {
+                    "value": "faketld",
+                    "to_string": "faketld",
+                    "count": 1,
+                    "is_absolute": false,
+                    "domain": "faketld",
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": "faketld",
+                    "unicode": "faketld"
+                }
+            }
+        },
+        {
+            "id": "resolved-from-unknown-with-suffix",
+            "fn": "resolved.from",
+            "in": {
+                "kind": "unknown",
+                "domain": "www.example.faketld",
+                "suffix_length": 1
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.faketld",
+                    "to_string": "www.example.faketld",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "www.example.faketld",
+                    "registrable_domain": "example.faketld",
+                    "second_level_domain": "example",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "faketld",
+                        "to_string": "faketld",
+                        "count": 1,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "faketld",
+                        "unicode": "faketld"
+                    },
+                    "ascii": "www.example.faketld",
+                    "unicode": "www.example.faketld"
+                }
+            }
+        },
+        {
+            "id": "resolved-from-icann-identical-fails",
+            "fn": "resolved.from",
+            "in": {
+                "kind": "icann",
+                "domain": "co.uk",
+                "suffix_length": 2
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "co.uk"
+            }
+        },
+        {
+            "id": "resolved-from-icann-single-label-fails",
+            "fn": "resolved.from",
+            "in": {
+                "kind": "icann",
+                "domain": "localhost",
+                "suffix_length": 1
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "localhost"
+            }
+        },
+        {
+            "id": "resolved-to-ascii-and-unicode",
+            "fn": "resolved.from",
+            "in": {
+                "kind": "icann",
+                "domain": "www.食狮.公司.cn",
+                "suffix_length": 2
+            },
+            "out": {
+                "ok": {
+                    "value": "www.食狮.公司.cn",
+                    "to_string": "www.食狮.公司.cn",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "www.食狮.公司.cn",
+                    "registrable_domain": "食狮.公司.cn",
+                    "second_level_domain": "食狮",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "公司.cn",
+                        "to_string": "公司.cn",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "xn--55qx5d.cn",
+                        "unicode": "公司.cn"
+                    },
+                    "ascii": "www.xn--85x722f.xn--55qx5d.cn",
+                    "unicode": "www.食狮.公司.cn"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-root-label",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "www.example.com",
+                "suffix_length": 1,
+                "op": "with_root_label"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com.",
+                    "to_string": "www.example.com.",
+                    "count": 4,
+                    "is_absolute": true,
+                    "domain": "www.example.com.",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "www.example.com.",
+                    "unicode": "www.example.com."
+                }
+            }
+        },
+        {
+            "id": "resolved-without-root-label",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "www.example.com.",
+                "suffix_length": 1,
+                "op": "without_root_label"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com",
+                    "to_string": "www.example.com",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "www.example.com",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "www.example.com",
+                    "unicode": "www.example.com"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-suffix-string",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "example.com",
+                "suffix_length": 1,
+                "op": "with_suffix",
+                "suffix_kind": "unknown",
+                "arg": "be"
+            },
+            "out": {
+                "ok": {
+                    "value": "example.be",
+                    "to_string": "example.be",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "example.be",
+                    "registrable_domain": "example.be",
+                    "second_level_domain": "example",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "be",
+                        "to_string": "be",
+                        "count": 1,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "be",
+                        "unicode": "be"
+                    },
+                    "ascii": "example.be",
+                    "unicode": "example.be"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-suffix-private",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "example.com",
+                "suffix_length": 1,
+                "op": "with_suffix",
+                "suffix_kind": "private",
+                "arg": "github.io"
+            },
+            "out": {
+                "ok": {
+                    "value": "example.github.io",
+                    "to_string": "example.github.io",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "example.github.io",
+                    "registrable_domain": "example.github.io",
+                    "second_level_domain": "example",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "github.io",
+                        "to_string": "github.io",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": false,
+                        "is_private": true,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "github.io",
+                        "unicode": "github.io"
+                    },
+                    "ascii": "example.github.io",
+                    "unicode": "example.github.io"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-suffix-null",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "www.example.com",
+                "suffix_length": 1,
+                "op": "with_suffix",
+                "suffix_kind": "unknown",
+                "arg": null
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example",
+                    "to_string": "www.example",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "www.example",
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": "www.example",
+                    "unicode": "www.example"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-suffix-idn-normalizes",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "example.com",
+                "suffix_length": 1,
+                "op": "with_suffix",
+                "suffix_kind": "icann",
+                "arg": "рф"
+            },
+            "out": {
+                "ok": {
+                    "value": "example.xn--p1ai",
+                    "to_string": "example.xn--p1ai",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "example.xn--p1ai",
+                    "registrable_domain": "example.xn--p1ai",
+                    "second_level_domain": "example",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "xn--p1ai",
+                        "to_string": "xn--p1ai",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "xn--p1ai",
+                        "unicode": "рф"
+                    },
+                    "ascii": "example.xn--p1ai",
+                    "unicode": "example.рф"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-subdomain-add",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "example.com",
+                "suffix_length": 1,
+                "op": "with_subdomain",
+                "arg": "www"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com",
+                    "to_string": "www.example.com",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "www.example.com",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "www.example.com",
+                    "unicode": "www.example.com"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-subdomain-remove",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "www.example.com",
+                "suffix_length": 1,
+                "op": "with_subdomain",
+                "arg": null
+            },
+            "out": {
+                "ok": {
+                    "value": "example.com",
+                    "to_string": "example.com",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "example.com",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "example.com",
+                    "unicode": "example.com"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-subdomain-ip-like",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "example.com",
+                "suffix_length": 1,
+                "op": "with_subdomain",
+                "arg": "192.0.2.1"
+            },
+            "out": {
+                "ok": {
+                    "value": "192.0.2.1.example.com",
+                    "to_string": "192.0.2.1.example.com",
+                    "count": 6,
+                    "is_absolute": false,
+                    "domain": "192.0.2.1.example.com",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": "192.0.2.1",
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "192.0.2.1.example.com",
+                    "unicode": "192.0.2.1.example.com"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-subdomain-empty-fails",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "www.example.com",
+                "suffix_length": 1,
+                "op": "with_subdomain",
+                "arg": ""
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "resolved-with-subdomain-no-suffix-fails",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "unknown",
+                "domain": "localhost",
+                "suffix_length": 0,
+                "op": "with_subdomain",
+                "arg": "www"
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "localhost"
+            }
+        },
+        {
+            "id": "resolved-with-sld-basic",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "www.example.co.uk",
+                "suffix_length": 2,
+                "op": "with_sld",
+                "arg": "shop"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.shop.co.uk",
+                    "to_string": "www.shop.co.uk",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "www.shop.co.uk",
+                    "registrable_domain": "shop.co.uk",
+                    "second_level_domain": "shop",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "co.uk",
+                        "to_string": "co.uk",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "co.uk",
+                        "unicode": "co.uk"
+                    },
+                    "ascii": "www.shop.co.uk",
+                    "unicode": "www.shop.co.uk"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-sld-trailing-dot",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "www.example.co.uk",
+                "suffix_length": 2,
+                "op": "with_sld",
+                "arg": "shop."
+            },
+            "out": {
+                "ok": {
+                    "value": "www.shop.co.uk",
+                    "to_string": "www.shop.co.uk",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "www.shop.co.uk",
+                    "registrable_domain": "shop.co.uk",
+                    "second_level_domain": "shop",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "co.uk",
+                        "to_string": "co.uk",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "co.uk",
+                        "unicode": "co.uk"
+                    },
+                    "ascii": "www.shop.co.uk",
+                    "unicode": "www.shop.co.uk"
+                }
+            }
+        },
+        {
+            "id": "resolved-with-sld-multilabel-fails",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "www.example.com",
+                "suffix_length": 1,
+                "op": "with_sld",
+                "arg": "foo.bar"
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "foo.bar"
+            }
+        },
+        {
+            "id": "resolved-with-sld-null-fails",
+            "fn": "resolved.mutate",
+            "in": {
+                "kind": "icann",
+                "domain": "www.example.com",
+                "suffix_length": 1,
+                "op": "with_sld",
+                "arg": null
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": null
+            }
+        }
+    ]
+}

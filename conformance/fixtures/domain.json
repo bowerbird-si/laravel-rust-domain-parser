@@ -1,0 +1,1050 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "icu": "76.1",
+        "packages": {
+            "jeremykendall/php-domain-parser": "6.5.0",
+            "psr/http-client": "1.0.3",
+            "psr/http-factory": "1.1.0",
+            "psr/http-message": "2.0",
+            "psr/simple-cache": "3.0.0"
+        }
+    },
+    "group": "domain",
+    "cases": [
+        {
+            "id": "domain-idna2008-simple",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "www.example.com"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com",
+                    "to_string": "www.example.com",
+                    "count": 3,
+                    "labels": [
+                        "com",
+                        "example",
+                        "www"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "www.example.com",
+                    "unicode": "www.example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-mixed-case",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "WwW.ExAmPlE.CoM"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com",
+                    "to_string": "www.example.com",
+                    "count": 3,
+                    "labels": [
+                        "com",
+                        "example",
+                        "www"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "www.example.com",
+                    "unicode": "www.example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-null",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": null
+            },
+            "out": {
+                "ok": {
+                    "value": null,
+                    "to_string": "",
+                    "count": 0,
+                    "labels": [],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": null,
+                    "unicode": null
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-empty-root",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": ""
+            },
+            "out": {
+                "ok": {
+                    "value": "",
+                    "to_string": "",
+                    "count": 1,
+                    "labels": [
+                        ""
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": true,
+                    "ascii": "",
+                    "unicode": ""
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-absolute",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "www.example.com."
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com.",
+                    "to_string": "www.example.com.",
+                    "count": 4,
+                    "labels": [
+                        "",
+                        "com",
+                        "example",
+                        "www"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": true,
+                    "ascii": "www.example.com.",
+                    "unicode": "www.example.com."
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-unicode-cjk",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "www.食狮.公司.cn"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.食狮.公司.cn",
+                    "to_string": "www.食狮.公司.cn",
+                    "count": 4,
+                    "labels": [
+                        "cn",
+                        "公司",
+                        "食狮",
+                        "www"
+                    ],
+                    "is_ascii": false,
+                    "is_absolute": false,
+                    "ascii": "www.xn--85x722f.xn--55qx5d.cn",
+                    "unicode": "www.食狮.公司.cn"
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-punycode-cjk",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "www.xn--85x722f.xn--55qx5d.cn"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.xn--85x722f.xn--55qx5d.cn",
+                    "to_string": "www.xn--85x722f.xn--55qx5d.cn",
+                    "count": 4,
+                    "labels": [
+                        "cn",
+                        "xn--55qx5d",
+                        "xn--85x722f",
+                        "www"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "www.xn--85x722f.xn--55qx5d.cn",
+                    "unicode": "www.食狮.公司.cn"
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-deviation-eszett",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "www.faß.de"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.faß.de",
+                    "to_string": "www.faß.de",
+                    "count": 3,
+                    "labels": [
+                        "de",
+                        "faß",
+                        "www"
+                    ],
+                    "is_ascii": false,
+                    "is_absolute": false,
+                    "ascii": "www.xn--fa-hia.de",
+                    "unicode": "www.faß.de"
+                }
+            }
+        },
+        {
+            "id": "domain-idna2003-deviation-eszett",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2003",
+                "value": "www.faß.de"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.fass.de",
+                    "to_string": "www.fass.de",
+                    "count": 3,
+                    "labels": [
+                        "de",
+                        "fass",
+                        "www"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "www.fass.de",
+                    "unicode": "www.fass.de"
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-cyrillic",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "Яндекс.РФ"
+            },
+            "out": {
+                "ok": {
+                    "value": "яндекс.рф",
+                    "to_string": "яндекс.рф",
+                    "count": 2,
+                    "labels": [
+                        "рф",
+                        "яндекс"
+                    ],
+                    "is_ascii": false,
+                    "is_absolute": false,
+                    "ascii": "xn--d1acpjx3f.xn--p1ai",
+                    "unicode": "яндекс.рф"
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-urlencoded-utf8",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "b%C3%A9b%C3%A9.be"
+            },
+            "out": {
+                "ok": {
+                    "value": "bébé.be",
+                    "to_string": "bébé.be",
+                    "count": 2,
+                    "labels": [
+                        "be",
+                        "bébé"
+                    ],
+                    "is_ascii": false,
+                    "is_absolute": false,
+                    "ascii": "xn--bb-bjab.be",
+                    "unicode": "bébé.be"
+                }
+            }
+        },
+        {
+            "id": "domain-idna2008-rejects-ipv4",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "192.0.2.1"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-idna2008-rejects-ipv6",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "[2001:db8::1]"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-idna2008-rejects-space",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "re view.example"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-idna2008-rejects-slash",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "local.ho/st"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-idna2008-rejects-leading-dot",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": ".example.com"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-idna2008-rejects-double-dot",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "a..example.com"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-idna2008-rejects-label-too-long",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-idna2008-rejects-disallowed-idn",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "a⒈example"
+            },
+            "out": {
+                "error": "SyntaxError",
+                "idna_errors": 128
+            }
+        },
+        {
+            "id": "domain-idna2008-rejects-trailing-hyphen-idn",
+            "fn": "domain.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "www.fußball.example-"
+            },
+            "out": {
+                "error": "SyntaxError",
+                "idna_errors": 16
+            }
+        },
+        {
+            "id": "registered-name-accepts-ipv4",
+            "fn": "registered_name.inspect",
+            "in": {
+                "mode": "idna2008",
+                "value": "192.0.2.1"
+            },
+            "out": {
+                "ok": {
+                    "value": "192.0.2.1",
+                    "to_string": "192.0.2.1",
+                    "count": 4,
+                    "labels": [
+                        "1",
+                        "2",
+                        "0",
+                        "192"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "192.0.2.1",
+                    "unicode": "192.0.2.1"
+                }
+            }
+        },
+        {
+            "id": "registered-name-idna2003-eszett",
+            "fn": "registered_name.inspect",
+            "in": {
+                "mode": "idna2003",
+                "value": "faß.de"
+            },
+            "out": {
+                "ok": {
+                    "value": "fass.de",
+                    "to_string": "fass.de",
+                    "count": 2,
+                    "labels": [
+                        "de",
+                        "fass"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "fass.de",
+                    "unicode": "fass.de"
+                }
+            }
+        },
+        {
+            "id": "domain-label-and-keys",
+            "fn": "domain.labels_and_keys",
+            "in": {
+                "value": "master.com.example.com",
+                "query_label": "com",
+                "missing_label": "toto",
+                "indices": [
+                    0,
+                    1,
+                    3,
+                    -1,
+                    -4,
+                    23,
+                    -23
+                ]
+            },
+            "out": {
+                "ok": {
+                    "labels": [
+                        "com",
+                        "example",
+                        "com",
+                        "master"
+                    ],
+                    "all_keys": [
+                        0,
+                        1,
+                        2,
+                        3
+                    ],
+                    "query_keys": [
+                        0,
+                        2
+                    ],
+                    "missing_keys": [],
+                    "by_index": {
+                        "0": "com",
+                        "1": "example",
+                        "3": "master",
+                        "-1": "master",
+                        "-4": "com",
+                        "23": null,
+                        "-23": null
+                    }
+                }
+            }
+        },
+        {
+            "id": "domain-prepend-basic",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "secure.example.com",
+                "op": "prepend",
+                "arg": "master"
+            },
+            "out": {
+                "ok": {
+                    "value": "master.secure.example.com",
+                    "to_string": "master.secure.example.com",
+                    "count": 4,
+                    "labels": [
+                        "com",
+                        "example",
+                        "secure",
+                        "master"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "master.secure.example.com",
+                    "unicode": "master.secure.example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-prepend-absolute",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "secure.example.com.",
+                "op": "prepend",
+                "arg": "master"
+            },
+            "out": {
+                "ok": {
+                    "value": "master.secure.example.com.",
+                    "to_string": "master.secure.example.com.",
+                    "count": 5,
+                    "labels": [
+                        "",
+                        "com",
+                        "example",
+                        "secure",
+                        "master"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": true,
+                    "ascii": "master.secure.example.com.",
+                    "unicode": "master.secure.example.com."
+                }
+            }
+        },
+        {
+            "id": "domain-prepend-ip-labels",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "secure.example.com",
+                "op": "prepend",
+                "arg": "192.0.2.1"
+            },
+            "out": {
+                "ok": {
+                    "value": "192.0.2.1.secure.example.com",
+                    "to_string": "192.0.2.1.secure.example.com",
+                    "count": 7,
+                    "labels": [
+                        "com",
+                        "example",
+                        "secure",
+                        "1",
+                        "2",
+                        "0",
+                        "192"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "192.0.2.1.secure.example.com",
+                    "unicode": "192.0.2.1.secure.example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-append-basic",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "secure.example.com",
+                "op": "append",
+                "arg": "master"
+            },
+            "out": {
+                "ok": {
+                    "value": "secure.example.com.master",
+                    "to_string": "secure.example.com.master",
+                    "count": 4,
+                    "labels": [
+                        "master",
+                        "com",
+                        "example",
+                        "secure"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "secure.example.com.master",
+                    "unicode": "secure.example.com.master"
+                }
+            }
+        },
+        {
+            "id": "domain-append-root",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "example.com",
+                "op": "append",
+                "arg": ""
+            },
+            "out": {
+                "ok": {
+                    "value": "example.com.",
+                    "to_string": "example.com.",
+                    "count": 3,
+                    "labels": [
+                        "",
+                        "com",
+                        "example"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": true,
+                    "ascii": "example.com.",
+                    "unicode": "example.com."
+                }
+            }
+        },
+        {
+            "id": "domain-with-label-positive",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "with_label",
+                "key": 2,
+                "arg": "shop"
+            },
+            "out": {
+                "ok": {
+                    "value": "shop.example.com",
+                    "to_string": "shop.example.com",
+                    "count": 3,
+                    "labels": [
+                        "com",
+                        "example",
+                        "shop"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "shop.example.com",
+                    "unicode": "shop.example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-with-label-negative",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "with_label",
+                "key": -1,
+                "arg": "shop"
+            },
+            "out": {
+                "ok": {
+                    "value": "shop.example.com",
+                    "to_string": "shop.example.com",
+                    "count": 3,
+                    "labels": [
+                        "com",
+                        "example",
+                        "shop"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "shop.example.com",
+                    "unicode": "shop.example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-with-label-add-positive",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "with_label",
+                "key": 3,
+                "arg": "shop"
+            },
+            "out": {
+                "ok": {
+                    "value": "shop.www.example.com",
+                    "to_string": "shop.www.example.com",
+                    "count": 4,
+                    "labels": [
+                        "com",
+                        "example",
+                        "www",
+                        "shop"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "shop.www.example.com",
+                    "unicode": "shop.www.example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-with-label-add-negative",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "with_label",
+                "key": -4,
+                "arg": "shop"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com.shop",
+                    "to_string": "www.example.com.shop",
+                    "count": 4,
+                    "labels": [
+                        "shop",
+                        "com",
+                        "example",
+                        "www"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "www.example.com.shop",
+                    "unicode": "www.example.com.shop"
+                }
+            }
+        },
+        {
+            "id": "domain-with-label-ascii-normalizes-idn",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "with_label",
+                "key": 2,
+                "arg": "рф"
+            },
+            "out": {
+                "ok": {
+                    "value": "xn--p1ai.example.com",
+                    "to_string": "xn--p1ai.example.com",
+                    "count": 3,
+                    "labels": [
+                        "com",
+                        "example",
+                        "xn--p1ai"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "xn--p1ai.example.com",
+                    "unicode": "рф.example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-with-label-unicode-normalizes-punycode",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.bébé.be",
+                "op": "with_label",
+                "key": 2,
+                "arg": "xn--p1ai"
+            },
+            "out": {
+                "ok": {
+                    "value": "рф.bébé.be",
+                    "to_string": "рф.bébé.be",
+                    "count": 3,
+                    "labels": [
+                        "be",
+                        "bébé",
+                        "рф"
+                    ],
+                    "is_ascii": false,
+                    "is_absolute": false,
+                    "ascii": "xn--p1ai.xn--bb-bjab.be",
+                    "unicode": "рф.bébé.be"
+                }
+            }
+        },
+        {
+            "id": "domain-with-label-invalid-key",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "example.com",
+                "op": "with_label",
+                "key": -4,
+                "arg": "www"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-without-label-positive",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "without_label",
+                "keys": [
+                    2
+                ]
+            },
+            "out": {
+                "ok": {
+                    "value": "example.com",
+                    "to_string": "example.com",
+                    "count": 2,
+                    "labels": [
+                        "com",
+                        "example"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "example.com",
+                    "unicode": "example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-without-label-negative",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "without_label",
+                "keys": [
+                    -1
+                ]
+            },
+            "out": {
+                "ok": {
+                    "value": "example.com",
+                    "to_string": "example.com",
+                    "count": 2,
+                    "labels": [
+                        "com",
+                        "example"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "example.com",
+                    "unicode": "example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-without-label-all",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "without_label",
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            },
+            "out": {
+                "ok": {
+                    "value": null,
+                    "to_string": "",
+                    "count": 0,
+                    "labels": [],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": null,
+                    "unicode": null
+                }
+            }
+        },
+        {
+            "id": "domain-without-label-invalid-key",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "example.com",
+                "op": "without_label",
+                "keys": [
+                    -3
+                ]
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-slice-offset",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "ulb.ac.be",
+                "op": "slice",
+                "offset": 1,
+                "length": null
+            },
+            "out": {
+                "ok": {
+                    "value": "ulb.ac",
+                    "to_string": "ulb.ac",
+                    "count": 2,
+                    "labels": [
+                        "ac",
+                        "ulb"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "ulb.ac",
+                    "unicode": "ulb.ac"
+                }
+            }
+        },
+        {
+            "id": "domain-slice-negative",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "ulb.ac.be",
+                "op": "slice",
+                "offset": -3,
+                "length": 1
+            },
+            "out": {
+                "ok": {
+                    "value": "be",
+                    "to_string": "be",
+                    "count": 1,
+                    "labels": [
+                        "be"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "be",
+                    "unicode": "be"
+                }
+            }
+        },
+        {
+            "id": "domain-slice-overflow",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "ulb.ac.be",
+                "op": "slice",
+                "offset": 5,
+                "length": null
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "domain-clear",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "clear"
+            },
+            "out": {
+                "ok": {
+                    "value": null,
+                    "to_string": "",
+                    "count": 0,
+                    "labels": [],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": null,
+                    "unicode": null
+                }
+            }
+        },
+        {
+            "id": "domain-with-root-label",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com",
+                "op": "with_root_label"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com.",
+                    "to_string": "www.example.com.",
+                    "count": 4,
+                    "labels": [
+                        "",
+                        "com",
+                        "example",
+                        "www"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": true,
+                    "ascii": "www.example.com.",
+                    "unicode": "www.example.com."
+                }
+            }
+        },
+        {
+            "id": "domain-without-root-label",
+            "fn": "domain.mutate",
+            "in": {
+                "value": "www.example.com.",
+                "op": "without_root_label"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com",
+                    "to_string": "www.example.com",
+                    "count": 3,
+                    "labels": [
+                        "com",
+                        "example",
+                        "www"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "www.example.com",
+                    "unicode": "www.example.com"
+                }
+            }
+        },
+        {
+            "id": "domain-when-true",
+            "fn": "domain.when",
+            "in": {
+                "value": "example.com",
+                "condition": true,
+                "on_success": "with_root_label",
+                "on_fail": "clear"
+            },
+            "out": {
+                "ok": {
+                    "value": "example.com.",
+                    "to_string": "example.com.",
+                    "count": 3,
+                    "labels": [
+                        "",
+                        "com",
+                        "example"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": true,
+                    "ascii": "example.com.",
+                    "unicode": "example.com."
+                }
+            }
+        },
+        {
+            "id": "domain-when-false",
+            "fn": "domain.when",
+            "in": {
+                "value": "example.com.",
+                "condition": false,
+                "on_success": "clear",
+                "on_fail": "without_root_label"
+            },
+            "out": {
+                "ok": {
+                    "value": "example.com",
+                    "to_string": "example.com",
+                    "count": 2,
+                    "labels": [
+                        "com",
+                        "example"
+                    ],
+                    "is_ascii": true,
+                    "is_absolute": false,
+                    "ascii": "example.com",
+                    "unicode": "example.com"
+                }
+            }
+        }
+    ]
+}

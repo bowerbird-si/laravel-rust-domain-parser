@@ -1,0 +1,1359 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "icu": "76.1",
+        "packages": {
+            "jeremykendall/php-domain-parser": "6.5.0",
+            "psr/http-client": "1.0.3",
+            "psr/http-factory": "1.1.0",
+            "psr/http-message": "2.0",
+            "psr/simple-cache": "3.0.0"
+        }
+    },
+    "group": "rules",
+    "cases": [
+        {
+            "id": "rules-resolve-icann-com",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "www.example.com"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com",
+                    "to_string": "www.example.com",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "www.example.com",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "www.example.com",
+                    "unicode": "www.example.com"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-icann-multilevel",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "private.ulb.ac.be"
+            },
+            "out": {
+                "ok": {
+                    "value": "private.ulb.ac.be",
+                    "to_string": "private.ulb.ac.be",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "private.ulb.ac.be",
+                    "registrable_domain": "ulb.ac.be",
+                    "second_level_domain": "ulb",
+                    "sub_domain": "private",
+                    "suffix": {
+                        "value": "ac.be",
+                        "to_string": "ac.be",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "ac.be",
+                        "unicode": "ac.be"
+                    },
+                    "ascii": "private.ulb.ac.be",
+                    "unicode": "private.ulb.ac.be"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-icann-absolute",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "private.ulb.ac.be."
+            },
+            "out": {
+                "ok": {
+                    "value": "private.ulb.ac.be.",
+                    "to_string": "private.ulb.ac.be.",
+                    "count": 5,
+                    "is_absolute": true,
+                    "domain": "private.ulb.ac.be.",
+                    "registrable_domain": "ulb.ac.be",
+                    "second_level_domain": "ulb",
+                    "sub_domain": "private",
+                    "suffix": {
+                        "value": "ac.be",
+                        "to_string": "ac.be",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "ac.be",
+                        "unicode": "ac.be"
+                    },
+                    "ascii": "private.ulb.ac.be.",
+                    "unicode": "private.ulb.ac.be."
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-private-github-io",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "docs.example.github.io"
+            },
+            "out": {
+                "ok": {
+                    "value": "docs.example.github.io",
+                    "to_string": "docs.example.github.io",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "docs.example.github.io",
+                    "registrable_domain": "example.github.io",
+                    "second_level_domain": "example",
+                    "sub_domain": "docs",
+                    "suffix": {
+                        "value": "github.io",
+                        "to_string": "github.io",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": false,
+                        "is_private": true,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "github.io",
+                        "unicode": "github.io"
+                    },
+                    "ascii": "docs.example.github.io",
+                    "unicode": "docs.example.github.io"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-private-absolute",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "docs.example.github.io."
+            },
+            "out": {
+                "ok": {
+                    "value": "docs.example.github.io.",
+                    "to_string": "docs.example.github.io.",
+                    "count": 5,
+                    "is_absolute": true,
+                    "domain": "docs.example.github.io.",
+                    "registrable_domain": "example.github.io",
+                    "second_level_domain": "example",
+                    "sub_domain": "docs",
+                    "suffix": {
+                        "value": "github.io",
+                        "to_string": "github.io",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": false,
+                        "is_private": true,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "github.io",
+                        "unicode": "github.io"
+                    },
+                    "ascii": "docs.example.github.io.",
+                    "unicode": "docs.example.github.io."
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-private-wildcard",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "app.de.r.appspot.com"
+            },
+            "out": {
+                "ok": {
+                    "value": "app.de.r.appspot.com",
+                    "to_string": "app.de.r.appspot.com",
+                    "count": 5,
+                    "is_absolute": false,
+                    "domain": "app.de.r.appspot.com",
+                    "registrable_domain": "app.de.r.appspot.com",
+                    "second_level_domain": "app",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "de.r.appspot.com",
+                        "to_string": "de.r.appspot.com",
+                        "count": 4,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": false,
+                        "is_private": true,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "de.r.appspot.com",
+                        "unicode": "de.r.appspot.com"
+                    },
+                    "ascii": "app.de.r.appspot.com",
+                    "unicode": "app.de.r.appspot.com"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-private-path-parent",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "r.appspot.com"
+            },
+            "out": {
+                "ok": {
+                    "value": "r.appspot.com",
+                    "to_string": "r.appspot.com",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "r.appspot.com",
+                    "registrable_domain": "r.appspot.com",
+                    "second_level_domain": "r",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "appspot.com",
+                        "to_string": "appspot.com",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": false,
+                        "is_private": true,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "appspot.com",
+                        "unicode": "appspot.com"
+                    },
+                    "ascii": "r.appspot.com",
+                    "unicode": "r.appspot.com"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-private-path-without-rule",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "www.nabu.casa"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.nabu.casa",
+                    "to_string": "www.nabu.casa",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "www.nabu.casa",
+                    "registrable_domain": "nabu.casa",
+                    "second_level_domain": "nabu",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "casa",
+                        "to_string": "casa",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "casa",
+                        "unicode": "casa"
+                    },
+                    "ascii": "www.nabu.casa",
+                    "unicode": "www.nabu.casa"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-private-multilevel",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "node.users.scale.virtualcloud.com.br"
+            },
+            "out": {
+                "ok": {
+                    "value": "node.users.scale.virtualcloud.com.br",
+                    "to_string": "node.users.scale.virtualcloud.com.br",
+                    "count": 6,
+                    "is_absolute": false,
+                    "domain": "node.users.scale.virtualcloud.com.br",
+                    "registrable_domain": "virtualcloud.com.br",
+                    "second_level_domain": "virtualcloud",
+                    "sub_domain": "node.users.scale",
+                    "suffix": {
+                        "value": "com.br",
+                        "to_string": "com.br",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "com.br",
+                        "unicode": "com.br"
+                    },
+                    "ascii": "node.users.scale.virtualcloud.com.br",
+                    "unicode": "node.users.scale.virtualcloud.com.br"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-private-multilevel-sibling",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "portal.virtualcloud.com.br"
+            },
+            "out": {
+                "ok": {
+                    "value": "portal.virtualcloud.com.br",
+                    "to_string": "portal.virtualcloud.com.br",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "portal.virtualcloud.com.br",
+                    "registrable_domain": "virtualcloud.com.br",
+                    "second_level_domain": "virtualcloud",
+                    "sub_domain": "portal",
+                    "suffix": {
+                        "value": "com.br",
+                        "to_string": "com.br",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "com.br",
+                        "unicode": "com.br"
+                    },
+                    "ascii": "portal.virtualcloud.com.br",
+                    "unicode": "portal.virtualcloud.com.br"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-wildcard-icann-exact",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "c.kobe.jp"
+            },
+            "out": {
+                "ok": {
+                    "value": "c.kobe.jp",
+                    "to_string": "c.kobe.jp",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "c.kobe.jp",
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": "c.kobe.jp",
+                    "unicode": "c.kobe.jp"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-wildcard-icann-sub",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "b.c.kobe.jp"
+            },
+            "out": {
+                "ok": {
+                    "value": "b.c.kobe.jp",
+                    "to_string": "b.c.kobe.jp",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "b.c.kobe.jp",
+                    "registrable_domain": "b.c.kobe.jp",
+                    "second_level_domain": "b",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "c.kobe.jp",
+                        "to_string": "c.kobe.jp",
+                        "count": 3,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "c.kobe.jp",
+                        "unicode": "c.kobe.jp"
+                    },
+                    "ascii": "b.c.kobe.jp",
+                    "unicode": "b.c.kobe.jp"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-exception-kobe",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "www.city.kobe.jp"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.city.kobe.jp",
+                    "to_string": "www.city.kobe.jp",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "www.city.kobe.jp",
+                    "registrable_domain": "city.kobe.jp",
+                    "second_level_domain": "city",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "kobe.jp",
+                        "to_string": "kobe.jp",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "kobe.jp",
+                        "unicode": "kobe.jp"
+                    },
+                    "ascii": "www.city.kobe.jp",
+                    "unicode": "www.city.kobe.jp"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-exception-ck",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "www.ck"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.ck",
+                    "to_string": "www.ck",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "www.ck",
+                    "registrable_domain": "www.ck",
+                    "second_level_domain": "www",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "ck",
+                        "to_string": "ck",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "ck",
+                        "unicode": "ck"
+                    },
+                    "ascii": "www.ck",
+                    "unicode": "www.ck"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-wildcard-ck",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "b.test.ck"
+            },
+            "out": {
+                "ok": {
+                    "value": "b.test.ck",
+                    "to_string": "b.test.ck",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "b.test.ck",
+                    "registrable_domain": "b.test.ck",
+                    "second_level_domain": "b",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "test.ck",
+                        "to_string": "test.ck",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "test.ck",
+                        "unicode": "test.ck"
+                    },
+                    "ascii": "b.test.ck",
+                    "unicode": "b.test.ck"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-idn-unicode",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "www.食狮.公司.cn"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.食狮.公司.cn",
+                    "to_string": "www.食狮.公司.cn",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "www.食狮.公司.cn",
+                    "registrable_domain": "食狮.公司.cn",
+                    "second_level_domain": "食狮",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "公司.cn",
+                        "to_string": "公司.cn",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "xn--55qx5d.cn",
+                        "unicode": "公司.cn"
+                    },
+                    "ascii": "www.xn--85x722f.xn--55qx5d.cn",
+                    "unicode": "www.食狮.公司.cn"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-idn-punycode",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "www.xn--85x722f.xn--55qx5d.cn"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.xn--85x722f.xn--55qx5d.cn",
+                    "to_string": "www.xn--85x722f.xn--55qx5d.cn",
+                    "count": 4,
+                    "is_absolute": false,
+                    "domain": "www.xn--85x722f.xn--55qx5d.cn",
+                    "registrable_domain": "xn--85x722f.xn--55qx5d.cn",
+                    "second_level_domain": "xn--85x722f",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "xn--55qx5d.cn",
+                        "to_string": "xn--55qx5d.cn",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "xn--55qx5d.cn",
+                        "unicode": "公司.cn"
+                    },
+                    "ascii": "www.xn--85x722f.xn--55qx5d.cn",
+                    "unicode": "www.食狮.公司.cn"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-idn-cyrillic",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "Яндекс.РФ"
+            },
+            "out": {
+                "ok": {
+                    "value": "яндекс.рф",
+                    "to_string": "яндекс.рф",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "яндекс.рф",
+                    "registrable_domain": "яндекс.рф",
+                    "second_level_domain": "яндекс",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "рф",
+                        "to_string": "рф",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "xn--p1ai",
+                        "unicode": "рф"
+                    },
+                    "ascii": "xn--d1acpjx3f.xn--p1ai",
+                    "unicode": "яндекс.рф"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-unknown-tld",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "www.example.faketld"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.faketld",
+                    "to_string": "www.example.faketld",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "www.example.faketld",
+                    "registrable_domain": "example.faketld",
+                    "second_level_domain": "example",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "faketld",
+                        "to_string": "faketld",
+                        "count": 1,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "faketld",
+                        "unicode": "faketld"
+                    },
+                    "ascii": "www.example.faketld",
+                    "unicode": "www.example.faketld"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-bare-tld",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "COM"
+            },
+            "out": {
+                "ok": {
+                    "value": "com",
+                    "to_string": "com",
+                    "count": 1,
+                    "is_absolute": false,
+                    "domain": "com",
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": "com",
+                    "unicode": "com"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-single-label",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "localhost"
+            },
+            "out": {
+                "ok": {
+                    "value": "localhost",
+                    "to_string": "localhost",
+                    "count": 1,
+                    "is_absolute": false,
+                    "domain": "localhost",
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": "localhost",
+                    "unicode": "localhost"
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-ipv4",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "192.0.2.1"
+            },
+            "out": {
+                "ok": {
+                    "value": null,
+                    "to_string": "",
+                    "count": 0,
+                    "is_absolute": false,
+                    "domain": null,
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": null,
+                    "unicode": null
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-ipv6",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "[2001:db8::1]"
+            },
+            "out": {
+                "ok": {
+                    "value": null,
+                    "to_string": "",
+                    "count": 0,
+                    "is_absolute": false,
+                    "domain": null,
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": null,
+                    "unicode": null
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-leading-dot",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": ".example.com"
+            },
+            "out": {
+                "ok": {
+                    "value": null,
+                    "to_string": "",
+                    "count": 0,
+                    "is_absolute": false,
+                    "domain": null,
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": null,
+                    "unicode": null
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-space",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "fake.t ld"
+            },
+            "out": {
+                "ok": {
+                    "value": null,
+                    "to_string": "",
+                    "count": 0,
+                    "is_absolute": false,
+                    "domain": null,
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": null,
+                    "unicode": null
+                }
+            }
+        },
+        {
+            "id": "rules-resolve-null",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "resolve",
+                "host": null
+            },
+            "out": {
+                "ok": {
+                    "value": null,
+                    "to_string": "",
+                    "count": 0,
+                    "is_absolute": false,
+                    "domain": null,
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": null,
+                    "unicode": null
+                }
+            }
+        },
+        {
+            "id": "rules-cookie-icann",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getCookieDomain",
+                "host": "myblog.blogspot.com"
+            },
+            "out": {
+                "ok": {
+                    "value": "myblog.blogspot.com",
+                    "to_string": "myblog.blogspot.com",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "myblog.blogspot.com",
+                    "registrable_domain": "myblog.blogspot.com",
+                    "second_level_domain": "myblog",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "blogspot.com",
+                        "to_string": "blogspot.com",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": false,
+                        "is_private": true,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "blogspot.com",
+                        "unicode": "blogspot.com"
+                    },
+                    "ascii": "myblog.blogspot.com",
+                    "unicode": "myblog.blogspot.com"
+                }
+            }
+        },
+        {
+            "id": "rules-cookie-unknown-tld",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getCookieDomain",
+                "host": "yours.truly.faketld"
+            },
+            "out": {
+                "ok": {
+                    "value": "yours.truly.faketld",
+                    "to_string": "yours.truly.faketld",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "yours.truly.faketld",
+                    "registrable_domain": "truly.faketld",
+                    "second_level_domain": "truly",
+                    "sub_domain": "yours",
+                    "suffix": {
+                        "value": "faketld",
+                        "to_string": "faketld",
+                        "count": 1,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "faketld",
+                        "unicode": "faketld"
+                    },
+                    "ascii": "yours.truly.faketld",
+                    "unicode": "yours.truly.faketld"
+                }
+            }
+        },
+        {
+            "id": "rules-cookie-bare-suffix-fails",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getCookieDomain",
+                "host": "co.uk"
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "co.uk"
+            }
+        },
+        {
+            "id": "rules-cookie-ipv4-fails",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getCookieDomain",
+                "host": "192.0.2.1"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "rules-icann-valid",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getICANNDomain",
+                "host": "myblog.blogspot.com"
+            },
+            "out": {
+                "ok": {
+                    "value": "myblog.blogspot.com",
+                    "to_string": "myblog.blogspot.com",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "myblog.blogspot.com",
+                    "registrable_domain": "blogspot.com",
+                    "second_level_domain": "blogspot",
+                    "sub_domain": "myblog",
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "myblog.blogspot.com",
+                    "unicode": "myblog.blogspot.com"
+                }
+            }
+        },
+        {
+            "id": "rules-icann-absolute",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getICANNDomain",
+                "host": "private.ulb.ac.be."
+            },
+            "out": {
+                "ok": {
+                    "value": "private.ulb.ac.be.",
+                    "to_string": "private.ulb.ac.be.",
+                    "count": 5,
+                    "is_absolute": true,
+                    "domain": "private.ulb.ac.be.",
+                    "registrable_domain": "ulb.ac.be",
+                    "second_level_domain": "ulb",
+                    "sub_domain": "private",
+                    "suffix": {
+                        "value": "ac.be",
+                        "to_string": "ac.be",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": true,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "ac.be",
+                        "unicode": "ac.be"
+                    },
+                    "ascii": "private.ulb.ac.be.",
+                    "unicode": "private.ulb.ac.be."
+                }
+            }
+        },
+        {
+            "id": "rules-icann-unknown-fails",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getICANNDomain",
+                "host": "example.invalidtld"
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "example.invalidtld"
+            }
+        },
+        {
+            "id": "rules-icann-localhost-fails",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getICANNDomain",
+                "host": "localhost"
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "localhost"
+            }
+        },
+        {
+            "id": "rules-icann-ipv4-fails",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getICANNDomain",
+                "host": "192.0.2.1"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        },
+        {
+            "id": "rules-private-valid",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getPrivateDomain",
+                "host": "myblog.blogspot.com"
+            },
+            "out": {
+                "ok": {
+                    "value": "myblog.blogspot.com",
+                    "to_string": "myblog.blogspot.com",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "myblog.blogspot.com",
+                    "registrable_domain": "myblog.blogspot.com",
+                    "second_level_domain": "myblog",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "blogspot.com",
+                        "to_string": "blogspot.com",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": false,
+                        "is_private": true,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "blogspot.com",
+                        "unicode": "blogspot.com"
+                    },
+                    "ascii": "myblog.blogspot.com",
+                    "unicode": "myblog.blogspot.com"
+                }
+            }
+        },
+        {
+            "id": "rules-private-absolute",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getPrivateDomain",
+                "host": "docs.example.github.io."
+            },
+            "out": {
+                "ok": {
+                    "value": "docs.example.github.io.",
+                    "to_string": "docs.example.github.io.",
+                    "count": 5,
+                    "is_absolute": true,
+                    "domain": "docs.example.github.io.",
+                    "registrable_domain": "example.github.io",
+                    "second_level_domain": "example",
+                    "sub_domain": "docs",
+                    "suffix": {
+                        "value": "github.io",
+                        "to_string": "github.io",
+                        "count": 2,
+                        "is_known": true,
+                        "is_public_suffix": true,
+                        "is_icann": false,
+                        "is_private": true,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": "github.io",
+                        "unicode": "github.io"
+                    },
+                    "ascii": "docs.example.github.io.",
+                    "unicode": "docs.example.github.io."
+                }
+            }
+        },
+        {
+            "id": "rules-private-icann-only-fails",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getPrivateDomain",
+                "host": "private.ulb.ac.be"
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "private.ulb.ac.be"
+            }
+        },
+        {
+            "id": "rules-private-path-sibling-fails",
+            "fn": "rules.resolve",
+            "in": {
+                "method": "getPrivateDomain",
+                "host": "portal.virtualcloud.com.br"
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "portal.virtualcloud.com.br"
+            }
+        },
+        {
+            "id": "rules-from-string-custom",
+            "fn": "rules.from_string",
+            "in": {
+                "content": "// ===BEGIN ICANN DOMAINS===\nexample\n*.wild.example\n!exempt.wild.example\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\napps.example\n// ===END PRIVATE DOMAINS===\n",
+                "hosts": [
+                    "a.example",
+                    "a.b.wild.example",
+                    "exempt.wild.example",
+                    "tenant.apps.example"
+                ]
+            },
+            "out": {
+                "ok": {
+                    "resolved": {
+                        "a.example": {
+                            "value": "a.example",
+                            "to_string": "a.example",
+                            "count": 2,
+                            "is_absolute": false,
+                            "domain": "a.example",
+                            "registrable_domain": "a.example",
+                            "second_level_domain": "a",
+                            "sub_domain": null,
+                            "suffix": {
+                                "value": "example",
+                                "to_string": "example",
+                                "count": 1,
+                                "is_known": true,
+                                "is_public_suffix": true,
+                                "is_icann": true,
+                                "is_private": false,
+                                "is_iana": false,
+                                "is_absolute": false,
+                                "ascii": "example",
+                                "unicode": "example"
+                            },
+                            "ascii": "a.example",
+                            "unicode": "a.example"
+                        },
+                        "a.b.wild.example": {
+                            "value": "a.b.wild.example",
+                            "to_string": "a.b.wild.example",
+                            "count": 4,
+                            "is_absolute": false,
+                            "domain": "a.b.wild.example",
+                            "registrable_domain": "a.b.wild.example",
+                            "second_level_domain": "a",
+                            "sub_domain": null,
+                            "suffix": {
+                                "value": "b.wild.example",
+                                "to_string": "b.wild.example",
+                                "count": 3,
+                                "is_known": true,
+                                "is_public_suffix": true,
+                                "is_icann": true,
+                                "is_private": false,
+                                "is_iana": false,
+                                "is_absolute": false,
+                                "ascii": "b.wild.example",
+                                "unicode": "b.wild.example"
+                            },
+                            "ascii": "a.b.wild.example",
+                            "unicode": "a.b.wild.example"
+                        },
+                        "exempt.wild.example": {
+                            "value": "exempt.wild.example",
+                            "to_string": "exempt.wild.example",
+                            "count": 3,
+                            "is_absolute": false,
+                            "domain": "exempt.wild.example",
+                            "registrable_domain": "exempt.wild.example",
+                            "second_level_domain": "exempt",
+                            "sub_domain": null,
+                            "suffix": {
+                                "value": "wild.example",
+                                "to_string": "wild.example",
+                                "count": 2,
+                                "is_known": true,
+                                "is_public_suffix": true,
+                                "is_icann": true,
+                                "is_private": false,
+                                "is_iana": false,
+                                "is_absolute": false,
+                                "ascii": "wild.example",
+                                "unicode": "wild.example"
+                            },
+                            "ascii": "exempt.wild.example",
+                            "unicode": "exempt.wild.example"
+                        },
+                        "tenant.apps.example": {
+                            "value": "tenant.apps.example",
+                            "to_string": "tenant.apps.example",
+                            "count": 3,
+                            "is_absolute": false,
+                            "domain": "tenant.apps.example",
+                            "registrable_domain": "tenant.apps.example",
+                            "second_level_domain": "tenant",
+                            "sub_domain": null,
+                            "suffix": {
+                                "value": "apps.example",
+                                "to_string": "apps.example",
+                                "count": 2,
+                                "is_known": true,
+                                "is_public_suffix": true,
+                                "is_icann": false,
+                                "is_private": true,
+                                "is_iana": false,
+                                "is_absolute": false,
+                                "ascii": "apps.example",
+                                "unicode": "apps.example"
+                            },
+                            "ascii": "tenant.apps.example",
+                            "unicode": "tenant.apps.example"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": "rules-from-string-invalid-rule",
+            "fn": "rules.from_string",
+            "in": {
+                "content": "// ===BEGIN ICANN DOMAINS===\na⒈com\n// ===END ICANN DOMAINS===\n",
+                "hosts": []
+            },
+            "out": {
+                "error": "UnableToLoadPublicSuffixList"
+            }
+        },
+        {
+            "id": "rules-from-path-missing",
+            "fn": "rules.from_path",
+            "in": {
+                "path": "/nonexistent/path/public_suffix_list.dat"
+            },
+            "out": {
+                "error": "UnableToLoadResource"
+            }
+        }
+    ]
+}

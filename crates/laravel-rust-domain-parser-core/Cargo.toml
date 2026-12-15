@@ -1,0 +1,37 @@
+[package]
+name = "laravel-rust-domain-parser-core"
+description = "Rust port of jeremykendall/php-domain-parser: framework-free Public Suffix List and IANA root-zone domain parser. Community package, not affiliated with Laravel."
+documentation = "https://docs.rs/laravel-rust-domain-parser-core"
+readme = "README.md"
+keywords = ["laravel", "domain-parser", "php-domain-parser", "psl", "idna"]
+categories = ["network-programming", "parser-implementations", "web-programming"]
+include = ["src/**", "data/**", "README.md", "LICENSE", "NOTICE", "LICENSES/**", "Cargo.toml"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[features]
+default = ["bundled-lists"]
+## Bundles a verified snapshot of the Mozilla Public Suffix List (MPL-2.0) and IANA TLD list.
+bundled-lists = []
+## Enables `serde::Serialize` and `serde::Deserialize` for domain, suffix, and resolved types.
+serde = ["dep:serde"]
+
+[dependencies]
+idna.workspace = true
+serde = { workspace = true, optional = true }
+thiserror.workspace = true
+unicode-script.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

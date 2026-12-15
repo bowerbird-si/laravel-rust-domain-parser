@@ -1,0 +1,16 @@
+{
+  "cases": [
+    { "id": "suffix-from-icann", "fn": "suffix.inspect", "in": { "kind": "icann", "value": "ac.be" } },
+    { "id": "suffix-from-private", "fn": "suffix.inspect", "in": { "kind": "private", "value": "github.io" } },
+    { "id": "suffix-from-iana", "fn": "suffix.inspect", "in": { "kind": "iana", "value": "com" } },
+    { "id": "suffix-from-unknown", "fn": "suffix.inspect", "in": { "kind": "unknown", "value": "faketld" } },
+    { "id": "suffix-from-unknown-null", "fn": "suffix.inspect", "in": { "kind": "unknown", "value": null } },
+    { "id": "suffix-from-icann-null-fails", "fn": "suffix.inspect", "in": { "kind": "icann", "value": null } },
+    { "id": "suffix-from-private-null-fails", "fn": "suffix.inspect", "in": { "kind": "private", "value": null } },
+    { "id": "suffix-from-iana-multilabel-fails", "fn": "suffix.inspect", "in": { "kind": "iana", "value": "co.uk" } },
+    { "id": "suffix-from-icann-absolute-fails", "fn": "suffix.inspect", "in": { "kind": "icann", "value": "com." } },
+    { "id": "suffix-idn-conversions", "fn": "suffix.inspect", "in": { "kind": "icann", "value": "公司.cn" } },
+    { "id": "suffix-normalize-to-ascii", "fn": "suffix.normalize", "in": { "kind": "icann", "suffix": "рф", "domain": "example.com" } },
+    { "id": "suffix-normalize-to-unicode", "fn": "suffix.normalize", "in": { "kind": "icann", "suffix": "xn--p1ai", "domain": "www.bébé.be" } }
+  ]
+}

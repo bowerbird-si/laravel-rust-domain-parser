@@ -1,0 +1,458 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "icu": "76.1",
+        "packages": {
+            "jeremykendall/php-domain-parser": "6.5.0",
+            "psr/http-client": "1.0.3",
+            "psr/http-factory": "1.1.0",
+            "psr/http-message": "2.0",
+            "psr/simple-cache": "3.0.0"
+        }
+    },
+    "group": "tlds",
+    "cases": [
+        {
+            "id": "tlds-metadata-custom",
+            "fn": "tlds.from_string",
+            "in": {
+                "content": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nCOM\nORG\nXN--P1AI\nXN--WGV71A\n"
+            },
+            "out": {
+                "ok": {
+                    "version": "2026121500",
+                    "last_updated": "2026-12-15T07:07:01+00:00",
+                    "count": 4,
+                    "is_empty": false,
+                    "items": [
+                        "com",
+                        "org",
+                        "xn--p1ai",
+                        "xn--wgv71a"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tlds-from-string-empty-fails",
+            "fn": "tlds.from_string",
+            "in": {
+                "content": ""
+            },
+            "out": {
+                "error": "UnableToLoadTopLevelDomainList"
+            }
+        },
+        {
+            "id": "tlds-from-string-invalid-header-fails",
+            "fn": "tlds.from_string",
+            "in": {
+                "content": "# Version 2026121500\nCOM\n"
+            },
+            "out": {
+                "error": "UnableToLoadTopLevelDomainList"
+            }
+        },
+        {
+            "id": "tlds-from-string-header-not-first-fails",
+            "fn": "tlds.from_string",
+            "in": {
+                "content": "COM\n# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nORG\n"
+            },
+            "out": {
+                "error": "UnableToLoadTopLevelDomainList"
+            }
+        },
+        {
+            "id": "tlds-from-string-double-header-fails",
+            "fn": "tlds.from_string",
+            "in": {
+                "content": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nCOM\n# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nORG\n"
+            },
+            "out": {
+                "error": "UnableToLoadTopLevelDomainList"
+            }
+        },
+        {
+            "id": "tlds-from-string-multilabel-fails",
+            "fn": "tlds.from_string",
+            "in": {
+                "content": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nCOM\nCO.UK\n"
+            },
+            "out": {
+                "error": "UnableToLoadTopLevelDomainList"
+            }
+        },
+        {
+            "id": "tlds-from-string-invalid-tld-fails",
+            "fn": "tlds.from_string",
+            "in": {
+                "content": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nCOM\n%ef%bc%85%ef%bc%94%ef%bc%91\n"
+            },
+            "out": {
+                "error": "UnableToLoadTopLevelDomainList"
+            }
+        },
+        {
+            "id": "tlds-from-path-missing",
+            "fn": "tlds.from_path",
+            "in": {
+                "path": "/nonexistent/path/tlds-alpha-by-domain.txt"
+            },
+            "out": {
+                "error": "UnableToLoadResource"
+            }
+        },
+        {
+            "id": "tlds-resolve-com",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "EXAMPLE.COM"
+            },
+            "out": {
+                "ok": {
+                    "value": "example.com",
+                    "to_string": "example.com",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "example.com",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": true,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "example.com",
+                    "unicode": "example.com"
+                }
+            }
+        },
+        {
+            "id": "tlds-resolve-absolute",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "example.com."
+            },
+            "out": {
+                "ok": {
+                    "value": "example.com.",
+                    "to_string": "example.com.",
+                    "count": 3,
+                    "is_absolute": true,
+                    "domain": "example.com.",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": true,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "example.com.",
+                    "unicode": "example.com."
+                }
+            }
+        },
+        {
+            "id": "tlds-resolve-idn-unicode",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "пример.рф"
+            },
+            "out": {
+                "ok": {
+                    "value": "пример.рф",
+                    "to_string": "пример.рф",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "пример.рф",
+                    "registrable_domain": "пример.рф",
+                    "second_level_domain": "пример",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "рф",
+                        "to_string": "рф",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": true,
+                        "is_absolute": false,
+                        "ascii": "xn--p1ai",
+                        "unicode": "рф"
+                    },
+                    "ascii": "xn--e1afmkfd.xn--p1ai",
+                    "unicode": "пример.рф"
+                }
+            }
+        },
+        {
+            "id": "tlds-resolve-idn-punycode",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "example.xn--p1ai"
+            },
+            "out": {
+                "ok": {
+                    "value": "example.xn--p1ai",
+                    "to_string": "example.xn--p1ai",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "example.xn--p1ai",
+                    "registrable_domain": "example.xn--p1ai",
+                    "second_level_domain": "example",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "xn--p1ai",
+                        "to_string": "xn--p1ai",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": true,
+                        "is_absolute": false,
+                        "ascii": "xn--p1ai",
+                        "unicode": "рф"
+                    },
+                    "ascii": "example.xn--p1ai",
+                    "unicode": "example.рф"
+                }
+            }
+        },
+        {
+            "id": "tlds-resolve-unknown-tld",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "example.invalidtld"
+            },
+            "out": {
+                "ok": {
+                    "value": "example.invalidtld",
+                    "to_string": "example.invalidtld",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "example.invalidtld",
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": "example.invalidtld",
+                    "unicode": "example.invalidtld"
+                }
+            }
+        },
+        {
+            "id": "tlds-resolve-single-label",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "localhost"
+            },
+            "out": {
+                "ok": {
+                    "value": "localhost",
+                    "to_string": "localhost",
+                    "count": 1,
+                    "is_absolute": false,
+                    "domain": "localhost",
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": "localhost",
+                    "unicode": "localhost"
+                }
+            }
+        },
+        {
+            "id": "tlds-resolve-invalid-host",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "resolve",
+                "host": "###"
+            },
+            "out": {
+                "ok": {
+                    "value": null,
+                    "to_string": "",
+                    "count": 0,
+                    "is_absolute": false,
+                    "domain": null,
+                    "registrable_domain": null,
+                    "second_level_domain": null,
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": null,
+                        "to_string": "",
+                        "count": 0,
+                        "is_known": false,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": false,
+                        "is_absolute": false,
+                        "ascii": null,
+                        "unicode": null
+                    },
+                    "ascii": null,
+                    "unicode": null
+                }
+            }
+        },
+        {
+            "id": "tlds-get-iana-com",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "getIANADomain",
+                "host": "www.example.com"
+            },
+            "out": {
+                "ok": {
+                    "value": "www.example.com",
+                    "to_string": "www.example.com",
+                    "count": 3,
+                    "is_absolute": false,
+                    "domain": "www.example.com",
+                    "registrable_domain": "example.com",
+                    "second_level_domain": "example",
+                    "sub_domain": "www",
+                    "suffix": {
+                        "value": "com",
+                        "to_string": "com",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": true,
+                        "is_absolute": false,
+                        "ascii": "com",
+                        "unicode": "com"
+                    },
+                    "ascii": "www.example.com",
+                    "unicode": "www.example.com"
+                }
+            }
+        },
+        {
+            "id": "tlds-get-iana-idn",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "getIANADomain",
+                "host": "пример.рф"
+            },
+            "out": {
+                "ok": {
+                    "value": "пример.рф",
+                    "to_string": "пример.рф",
+                    "count": 2,
+                    "is_absolute": false,
+                    "domain": "пример.рф",
+                    "registrable_domain": "пример.рф",
+                    "second_level_domain": "пример",
+                    "sub_domain": null,
+                    "suffix": {
+                        "value": "рф",
+                        "to_string": "рф",
+                        "count": 1,
+                        "is_known": true,
+                        "is_public_suffix": false,
+                        "is_icann": false,
+                        "is_private": false,
+                        "is_iana": true,
+                        "is_absolute": false,
+                        "ascii": "xn--p1ai",
+                        "unicode": "рф"
+                    },
+                    "ascii": "xn--e1afmkfd.xn--p1ai",
+                    "unicode": "пример.рф"
+                }
+            }
+        },
+        {
+            "id": "tlds-get-iana-unknown-fails",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "getIANADomain",
+                "host": "example.invalidtld"
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "example.invalidtld"
+            }
+        },
+        {
+            "id": "tlds-get-iana-single-label-fails",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "getIANADomain",
+                "host": "localhost"
+            },
+            "out": {
+                "error": "UnableToResolveDomain",
+                "domain": "localhost"
+            }
+        },
+        {
+            "id": "tlds-get-iana-invalid-fails",
+            "fn": "tlds.resolve",
+            "in": {
+                "method": "getIANADomain",
+                "host": "###"
+            },
+            "out": {
+                "error": "SyntaxError"
+            }
+        }
+    ]
+}

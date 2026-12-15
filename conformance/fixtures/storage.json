@@ -1,0 +1,182 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "icu": "76.1",
+        "packages": {
+            "jeremykendall/php-domain-parser": "6.5.0",
+            "psr/http-client": "1.0.3",
+            "psr/http-factory": "1.1.0",
+            "psr/http-message": "2.0",
+            "psr/simple-cache": "3.0.0"
+        }
+    },
+    "group": "storage",
+    "cases": [
+        {
+            "id": "storage-resource-uris",
+            "fn": "storage.uris",
+            "in": [],
+            "out": {
+                "ok": {
+                    "public_suffix_list_uri": "https://publicsuffix.org/list/public_suffix_list.dat",
+                    "top_level_domain_list_uri": "https://data.iana.org/TLD/tlds-alpha-by-domain.txt"
+                }
+            }
+        },
+        {
+            "id": "storage-rules-cache-miss-then-hit",
+            "fn": "storage.rules_flow",
+            "in": {
+                "uri": "https://publicsuffix.org/list/public_suffix_list.dat",
+                "status": 200,
+                "body": "// ===BEGIN ICANN DOMAINS===\nexample\n// ===END ICANN DOMAINS===\n",
+                "host": "app.example"
+            },
+            "out": {
+                "ok": {
+                    "http_calls": 2,
+                    "deleted": true,
+                    "resolved": {
+                        "value": "app.example",
+                        "to_string": "app.example",
+                        "count": 2,
+                        "is_absolute": false,
+                        "domain": "app.example",
+                        "registrable_domain": "app.example",
+                        "second_level_domain": "app",
+                        "sub_domain": null,
+                        "suffix": {
+                            "value": "example",
+                            "to_string": "example",
+                            "count": 1,
+                            "is_known": true,
+                            "is_public_suffix": true,
+                            "is_icann": true,
+                            "is_private": false,
+                            "is_iana": false,
+                            "is_absolute": false,
+                            "ascii": "example",
+                            "unicode": "example"
+                        },
+                        "ascii": "app.example",
+                        "unicode": "app.example"
+                    },
+                    "second_matches": true,
+                    "third_matches": true
+                }
+            }
+        },
+        {
+            "id": "storage-rules-http-404-fails",
+            "fn": "storage.rules_flow",
+            "in": {
+                "uri": "https://publicsuffix.org/list/public_suffix_list.dat",
+                "status": 404,
+                "body": "Not Found",
+                "host": "app.example"
+            },
+            "out": {
+                "error": "UnableToLoadResource",
+                "status_code": 404
+            }
+        },
+        {
+            "id": "storage-rules-http-500-fails",
+            "fn": "storage.rules_flow",
+            "in": {
+                "uri": "https://publicsuffix.org/list/public_suffix_list.dat",
+                "status": 500,
+                "body": "Server Error",
+                "host": "app.example"
+            },
+            "out": {
+                "error": "UnableToLoadResource",
+                "status_code": 500
+            }
+        },
+        {
+            "id": "storage-rules-invalid-body-fails",
+            "fn": "storage.rules_flow",
+            "in": {
+                "uri": "https://publicsuffix.org/list/public_suffix_list.dat",
+                "status": 200,
+                "body": "// ===BEGIN ICANN DOMAINS===\na⒈com\n// ===END ICANN DOMAINS===\n",
+                "host": "app.example"
+            },
+            "out": {
+                "error": "UnableToLoadPublicSuffixList"
+            }
+        },
+        {
+            "id": "storage-tlds-cache-miss-then-hit",
+            "fn": "storage.tlds_flow",
+            "in": {
+                "uri": "https://data.iana.org/TLD/tlds-alpha-by-domain.txt",
+                "status": 200,
+                "body": "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nEXAMPLE\n",
+                "host": "app.example"
+            },
+            "out": {
+                "ok": {
+                    "http_calls": 2,
+                    "deleted": true,
+                    "resolved": {
+                        "value": "app.example",
+                        "to_string": "app.example",
+                        "count": 2,
+                        "is_absolute": false,
+                        "domain": "app.example",
+                        "registrable_domain": "app.example",
+                        "second_level_domain": "app",
+                        "sub_domain": null,
+                        "suffix": {
+                            "value": "example",
+                            "to_string": "example",
+                            "count": 1,
+                            "is_known": true,
+                            "is_public_suffix": false,
+                            "is_icann": false,
+                            "is_private": false,
+                            "is_iana": true,
+                            "is_absolute": false,
+                            "ascii": "example",
+                            "unicode": "example"
+                        },
+                        "ascii": "app.example",
+                        "unicode": "app.example"
+                    },
+                    "second_matches": true,
+                    "third_matches": true
+                }
+            }
+        },
+        {
+            "id": "storage-tlds-http-503-fails",
+            "fn": "storage.tlds_flow",
+            "in": {
+                "uri": "https://data.iana.org/TLD/tlds-alpha-by-domain.txt",
+                "status": 503,
+                "body": "Unavailable",
+                "host": "app.example"
+            },
+            "out": {
+                "error": "UnableToLoadResource",
+                "status_code": 503
+            }
+        },
+        {
+            "id": "storage-tlds-invalid-body-fails",
+            "fn": "storage.tlds_flow",
+            "in": {
+                "uri": "https://data.iana.org/TLD/tlds-alpha-by-domain.txt",
+                "status": 200,
+                "body": "NOT A VALID HEADER\nCOM\n",
+                "host": "app.example"
+            },
+            "out": {
+                "error": "UnableToLoadTopLevelDomainList"
+            }
+        }
+    ]
+}
