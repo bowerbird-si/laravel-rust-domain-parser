@@ -12,13 +12,13 @@ Install `laravel-rust-domain-parser`, resolve a domain against the bundled Publi
 Add the adapter crate to your `Cargo.toml`:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-domain-parser laravel-rust-domain-parser
+cargo add laravel-rust-domain-parser@0.1
 ```
 
 If you only need the framework-free parser without Laravel for Rust, add the core crate instead:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-domain-parser laravel-rust-domain-parser-core
+cargo add laravel-rust-domain-parser-core@0.1
 ```
 
 Both crates bundle verified snapshots of the Mozilla Public Suffix List (MPL-2.0) and the IANA Root Zone TLD list under the default `bundled-lists` feature.
