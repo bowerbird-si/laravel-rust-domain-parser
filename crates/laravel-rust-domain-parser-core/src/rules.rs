@@ -358,6 +358,32 @@ impl Rules {
         self.private.rule_count
     }
 
+    /// Serializes these rules back into canonical Public Suffix List text (ASCII/Punycode form)
+    /// suitable for persisting to a cache or file and re-parsing with [`Rules::from_str_checked`].
+    #[must_use]
+    pub fn to_psl_string(&self) -> String {
+        let mut out = String::new();
+        out.push_str("// ===BEGIN ICANN DOMAINS===\n");
+        let mut icann_lines = Vec::with_capacity(self.icann.rule_count);
+        collect_trie_rules(&self.icann.root, &mut Vec::new(), &mut icann_lines);
+        icann_lines.sort();
+        for line in icann_lines {
+            out.push_str(&line);
+            out.push('\n');
+        }
+        out.push_str("// ===END ICANN DOMAINS===\n");
+        out.push_str("// ===BEGIN PRIVATE DOMAINS===\n");
+        let mut private_lines = Vec::with_capacity(self.private.rule_count);
+        collect_trie_rules(&self.private.root, &mut Vec::new(), &mut private_lines);
+        private_lines.sort();
+        for line in private_lines {
+            out.push_str(&line);
+            out.push('\n');
+        }
+        out.push_str("// ===END PRIVATE DOMAINS===\n");
+        out
+    }
+
     /// Resolves a host against both ICANN and PRIVATE sections without returning errors.
     ///
     /// On syntax errors (including IP addresses, oversized inputs, malformed Punycode, or
@@ -508,5 +534,42 @@ impl FromStr for Rules {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Self::from_str_checked(s)
+    }
+}
+
+fn collect_trie_rules<'a>(root: &'a TrieNode, path: &mut Vec<&'a str>, out: &mut Vec<String>) {
+    // Iterative DFS traversal so serialization never recurses over untrusted depth.
+    enum Frame<'a> {
+        Enter(&'a TrieNode, Option<&'a str>),
+        Exit,
+    }
+    let mut stack = vec![Frame::Enter(root, None)];
+    while let Some(frame) = stack.pop() {
+        match frame {
+            Frame::Exit => {
+                path.pop();
+            }
+            Frame::Enter(node, label) => {
+                if let Some(l) = label {
+                    path.push(l);
+                    stack.push(Frame::Exit);
+                }
+                if !path.is_empty() {
+                    let rule: String = path.iter().rev().copied().collect::<Vec<_>>().join(".");
+                    if node.is_rule {
+                        out.push(rule.clone());
+                    }
+                    if node.is_exception {
+                        out.push(format!("!{rule}"));
+                    }
+                }
+                if let Some(wc) = node.wildcard.as_deref() {
+                    stack.push(Frame::Enter(wc, Some("*")));
+                }
+                for (child_label, child) in &node.children {
+                    stack.push(Frame::Enter(child, Some(child_label.as_ref())));
+                }
+            }
+        }
     }
 }

@@ -357,6 +357,37 @@ impl TopLevelDomains {
         self.records.iter().map(String::as_str)
     }
 
+    /// Serializes this list back into canonical IANA Root Zone TLD text suitable for caching and
+    /// re-parsing with [`TopLevelDomains::from_str_checked`].
+    #[must_use]
+    pub fn to_iana_string(&self) -> String {
+        use std::fmt::Write;
+        const MONTHS: [&str; 12] = [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        ];
+        let month_name = MONTHS
+            .get(usize::from(self.last_updated.month().saturating_sub(1)))
+            .copied()
+            .unwrap_or("Jan");
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "# Version {}, Last Updated Sun {} {:02} {:02}:{:02}:{:02} {:04} UTC",
+            self.version,
+            month_name,
+            self.last_updated.day(),
+            self.last_updated.hour(),
+            self.last_updated.minute(),
+            self.last_updated.second(),
+            self.last_updated.year()
+        );
+        for tld in &self.records {
+            out.push_str(&tld.to_ascii_uppercase());
+            out.push('\n');
+        }
+        out
+    }
+
     /// Best-effort IANA resolution without throwing errors.
     ///
     /// PHP equivalent: `TopLevelDomains::resolve($host)`.

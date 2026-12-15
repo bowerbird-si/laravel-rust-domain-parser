@@ -56,12 +56,12 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-domain-parser/blob/
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-domain-parser` | none | — | — | 1.99 |
+| `laravel-rust-domain-parser` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
 | `laravel-rust-domain-parser-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-20 tests · 166 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+24 tests · 166 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
