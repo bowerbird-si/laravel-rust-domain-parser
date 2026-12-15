@@ -48,7 +48,7 @@ impl Default for LaravelHttpClient {
         Self::new(
             FetchLimits::default_psl(),
             FetchLimits::default_iana(),
-            ParseLimits::default_psl(),
+            ParseLimits::strict_psl(),
             ParseLimits::default_iana(),
         )
     }
@@ -60,12 +60,13 @@ async fn download_bounded(uri: &str, limits: FetchLimits) -> Result<String, Load
 
     let fut = async {
         let request = client::get(uri)
+            .redact_url()
             .timeout(limits.timeout)
             .configure_transport(|transport| transport.redirect(Policy::none()));
         let response = request
             .stream()
             .await
-            .map_err(|err| transport_err(uri, &shown, err))?;
+            .map_err(|err| transport_err(&shown, &err))?;
 
         let status = response.status().as_u16();
         if status >= 400 || !response.successful() {
@@ -89,7 +90,7 @@ async fn download_bounded(uri: &str, limits: FetchLimits) -> Result<String, Load
         let mut body = Vec::new();
         let mut chunks = response.chunks();
         while let Some(chunk) = chunks.next().await {
-            let chunk = chunk.map_err(|err| transport_err(uri, &shown, err))?;
+            let chunk = chunk.map_err(|err| transport_err(&shown, &err))?;
             if body.len().saturating_add(chunk.len()) > limits.max_bytes {
                 return Err(LoadResourceError::ResponseTooLarge {
                     uri: shown.clone(),
@@ -111,10 +112,18 @@ async fn download_bounded(uri: &str, limits: FetchLimits) -> Result<String, Load
     }
 }
 
-fn transport_err(raw_uri: &str, shown: &str, err: impl std::fmt::Display) -> LoadResourceError {
+fn transport_err(shown: &str, err: &client::Error) -> LoadResourceError {
+    let message = match err {
+        client::Error::Connection(conn) if conn.is_timeout() => "request timed out",
+        client::Error::Connection(_) => "connection or transport error",
+        client::Error::Status(_) => "unexpected HTTP status",
+        client::Error::Decode(_) => "response decode error",
+        client::Error::Invalid(_) => "invalid HTTP request",
+        _ => "HTTP transport error",
+    };
     LoadResourceError::UnavailableService {
         uri: shown.to_owned(),
-        message: err.to_string().replace(raw_uri, shown),
+        message: message.to_owned(),
     }
 }
 

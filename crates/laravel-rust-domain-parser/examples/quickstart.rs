@@ -9,7 +9,7 @@ use laravel_rust_domain_parser::{
 #[validate(anyone)]
 #[allow(dead_code)]
 struct TenantHostname {
-    #[validate(required, ValidDomain::new().icann())]
+    #[validate(required, ValidDomain::new())]
     hostname: String,
 }
 

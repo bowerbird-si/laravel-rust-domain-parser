@@ -23,7 +23,7 @@ pub const DEFAULT_MAX_PSL_BYTES: usize = 4 * 1024 * 1024;
 /// Default maximum number of rules accepted when parsing a Public Suffix List.
 pub const DEFAULT_MAX_PSL_RULES: usize = 200_000;
 
-/// Resource limits applied when loading and parsing a Public Suffix List or IANA TLD list.
+/// Resource limits and structural policies applied when loading a Public Suffix List or IANA TLD list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ParseLimits {
@@ -33,6 +33,13 @@ pub struct ParseLimits {
     pub max_rules: usize,
     /// Maximum labels per rule (capped at DNS max 127).
     pub max_labels_per_rule: usize,
+    /// Require both complete ICANN and PRIVATE sections with at least one rule each.
+    ///
+    /// Disabled by [`ParseLimits::default_psl`] so custom single-section test lists can be parsed
+    /// directly, and enabled by [`ParseLimits::strict_psl`] for cached and remotely fetched PSL
+    /// snapshots so a truncated snapshot missing the PRIVATE section cannot broaden cookie or
+    /// tenant boundaries.
+    pub require_both_sections: bool,
 }
 
 impl ParseLimits {
@@ -43,6 +50,19 @@ impl ParseLimits {
             max_bytes: DEFAULT_MAX_PSL_BYTES,
             max_rules: DEFAULT_MAX_PSL_RULES,
             max_labels_per_rule: MAX_DNS_LABELS,
+            require_both_sections: false,
+        }
+    }
+
+    /// Strict snapshot limits for Mozilla Public Suffix List parsing (4 MiB, 200,000 rules, 127
+    /// labels, requiring both complete ICANN and PRIVATE sections with non-empty rule sets).
+    #[must_use]
+    pub const fn strict_psl() -> Self {
+        Self {
+            max_bytes: DEFAULT_MAX_PSL_BYTES,
+            max_rules: DEFAULT_MAX_PSL_RULES,
+            max_labels_per_rule: MAX_DNS_LABELS,
+            require_both_sections: true,
         }
     }
 
@@ -53,6 +73,7 @@ impl ParseLimits {
             max_bytes: 512 * 1024,
             max_rules: 50_000,
             max_labels_per_rule: 1,
+            require_both_sections: false,
         }
     }
 
@@ -63,7 +84,15 @@ impl ParseLimits {
             max_bytes,
             max_rules,
             max_labels_per_rule: MAX_DNS_LABELS,
+            require_both_sections: false,
         }
+    }
+
+    /// Returns a copy of these limits with [`Self::require_both_sections`] set to `require`.
+    #[must_use]
+    pub const fn with_require_both_sections(mut self, require: bool) -> Self {
+        self.require_both_sections = require;
+        self
     }
 }
 
@@ -87,6 +116,12 @@ struct RuleTrie {
     rule_count: usize,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct TrieMatch {
+    suffix_len: usize,
+    is_exception: bool,
+}
+
 impl RuleTrie {
     fn insert(&mut self, reversed_labels: &[String], is_exception: bool) {
         let mut node = &mut self.root;
@@ -107,40 +142,44 @@ impl RuleTrie {
 
     /// Matches reversed ASCII labels (TLD-first) according to the Mozilla PSL Formal Algorithm.
     ///
-    /// Returns `Some(suffix_label_count)` if a rule or exception matches, or `None` if no rule
-    /// matches in this section.
-    fn match_labels(&self, reversed_labels: &[String]) -> Option<usize> {
+    /// Because the loader enforces the PSL single-leftmost-wildcard grammar (`*` only at the leaf
+    /// of a non-exception rule), traversal is strictly O(depth) with zero heap allocations.
+    fn match_labels(&self, reversed_labels: &[String]) -> Option<TrieMatch> {
         let mut best_exception: Option<usize> = None;
         let mut best_rule: Option<usize> = None;
+        let mut node = &self.root;
 
-        // Iterative frontier traversal: (node, depth_consumed)
-        let mut stack: Vec<(&TrieNode, usize)> = vec![(&self.root, 0)];
-        while let Some((node, depth)) = stack.pop() {
-            if depth > 0 {
-                if node.is_exception {
-                    best_exception = Some(best_exception.map_or(depth, |cur| cur.max(depth)));
-                }
-                if node.is_rule {
-                    best_rule = Some(best_rule.map_or(depth, |cur| cur.max(depth)));
-                }
+        for (depth, next_label) in reversed_labels.iter().enumerate() {
+            if let Some(wc) = node.wildcard.as_deref()
+                && wc.is_rule
+            {
+                best_rule = Some(best_rule.map_or(depth + 1, |cur| cur.max(depth + 1)));
             }
 
-            let Some(next_label) = reversed_labels.get(depth) else {
-                continue;
+            let Some(child) = node.children.get(next_label.as_str()) else {
+                break;
             };
-
-            if let Some(wc) = node.wildcard.as_deref() {
-                stack.push((wc, depth + 1));
+            let next_depth = depth + 1;
+            if child.is_exception {
+                best_exception = Some(best_exception.map_or(next_depth, |cur| cur.max(next_depth)));
             }
-            if let Some(child) = node.children.get(next_label.as_str()) {
-                stack.push((child, depth + 1));
+            if child.is_rule {
+                best_rule = Some(best_rule.map_or(next_depth, |cur| cur.max(next_depth)));
             }
+            node = child;
         }
 
         if let Some(exc_depth) = best_exception {
-            return Some(exc_depth.saturating_sub(1));
+            let suffix_len = exc_depth.saturating_sub(1);
+            return (suffix_len > 0).then_some(TrieMatch {
+                suffix_len,
+                is_exception: true,
+            });
         }
-        best_rule
+        best_rule.filter(|&len| len > 0).map(|suffix_len| TrieMatch {
+            suffix_len,
+            is_exception: false,
+        })
     }
 }
 
@@ -151,23 +190,32 @@ enum PslSection {
     Private,
 }
 
-fn parse_section_marker(line: &str) -> Option<PslSection> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SectionMarker {
+    BeginIcann,
+    EndIcann,
+    BeginPrivate,
+    EndPrivate,
+}
+
+fn parse_section_marker(line: &str) -> Option<SectionMarker> {
     let rest = line.strip_prefix("// ===")?;
     if rest.starts_with("BEGIN ICANN DOMAINS===") {
-        Some(PslSection::Icann)
+        Some(SectionMarker::BeginIcann)
     } else if rest.starts_with("END ICANN DOMAINS===") {
-        Some(PslSection::None)
+        Some(SectionMarker::EndIcann)
     } else if rest.starts_with("BEGIN PRIVATE DOMAINS===") {
-        Some(PslSection::Private)
+        Some(SectionMarker::BeginPrivate)
     } else if rest.starts_with("END PRIVATE DOMAINS===") {
-        Some(PslSection::None)
+        Some(SectionMarker::EndPrivate)
     } else {
         None
     }
 }
 
 /// Canonicalizes a single PSL rule into reversed ASCII labels (TLD-first) and whether it is an
-/// exception rule (`!`).
+/// exception rule (`!`), enforcing the PSL single-leftmost-wildcard grammar and streaming depth
+/// bounds without allocating unbounded label vectors.
 fn parse_rule_line(line: &str, max_labels: usize) -> Result<(Vec<String>, bool), LoadPublicSuffixListError> {
     let trimmed = line.trim();
     let (is_exception, raw_rule) = match trimmed.strip_prefix('!') {
@@ -175,16 +223,23 @@ fn parse_rule_line(line: &str, max_labels: usize) -> Result<(Vec<String>, bool),
         None => (false, trimmed),
     };
 
-    let parts: Vec<&str> = raw_rule.split('.').collect();
-    if parts.is_empty() || parts.len() > max_labels {
-        return Err(LoadPublicSuffixListError::TooManyLabels {
+    if raw_rule.is_empty() {
+        return Err(LoadPublicSuffixListError::InvalidRule {
             line: trimmed.to_owned(),
-            max_labels,
+            source: crate::error::SyntaxError::MalformedValue {
+                host: trimmed.to_owned(),
+            },
         });
     }
 
-    let mut reversed = Vec::with_capacity(parts.len());
-    for part in parts.into_iter().rev() {
+    let mut forward = Vec::new();
+    for (idx, part) in raw_rule.split('.').enumerate() {
+        if idx >= max_labels {
+            return Err(LoadPublicSuffixListError::TooManyLabels {
+                line: trimmed.to_owned(),
+                max_labels,
+            });
+        }
         if part.is_empty() {
             return Err(LoadPublicSuffixListError::InvalidRule {
                 line: trimmed.to_owned(),
@@ -194,7 +249,17 @@ fn parse_rule_line(line: &str, max_labels: usize) -> Result<(Vec<String>, bool),
             });
         }
         if part == "*" {
-            reversed.push("*".to_owned());
+            // PSL Format: wildcard `*` is only permitted as the single leftmost label of a
+            // non-exception rule (`*.example`, never `*.*.example`, `a.*.example`, or `!*`).
+            if idx != 0 || is_exception {
+                return Err(LoadPublicSuffixListError::InvalidRule {
+                    line: trimmed.to_owned(),
+                    source: crate::error::SyntaxError::MalformedValue {
+                        host: trimmed.to_owned(),
+                    },
+                });
+            }
+            forward.push("*".to_owned());
         } else {
             let ascii = idna::to_ascii(part, IdnaOptions::IDNA2008_ASCII).map_err(|source| {
                 LoadPublicSuffixListError::InvalidRule {
@@ -202,11 +267,32 @@ fn parse_rule_line(line: &str, max_labels: usize) -> Result<(Vec<String>, bool),
                     source,
                 }
             })?;
-            reversed.push(ascii.result().to_owned());
+            let label = ascii.result();
+            if label.is_empty() || label.contains('.') {
+                return Err(LoadPublicSuffixListError::InvalidRule {
+                    line: trimmed.to_owned(),
+                    source: crate::error::SyntaxError::MalformedValue {
+                        host: trimmed.to_owned(),
+                    },
+                });
+            }
+            forward.push(label.to_owned());
         }
     }
 
-    Ok((reversed, is_exception))
+    // Reject a bare `*` rule (the implicit `*` rule is part of the matching algorithm, not an
+    // ICANN or PRIVATE entry).
+    if forward.is_empty() || (forward.len() == 1 && forward[0] == "*") {
+        return Err(LoadPublicSuffixListError::InvalidRule {
+            line: trimmed.to_owned(),
+            source: crate::error::SyntaxError::MalformedValue {
+                host: trimmed.to_owned(),
+            },
+        });
+    }
+
+    forward.reverse();
+    Ok((forward, is_exception))
 }
 
 /// Parsed Mozilla Public Suffix List supporting ICANN, private, and cookie-domain resolution.
@@ -219,14 +305,26 @@ pub struct Rules {
 }
 
 impl Rules {
+    /// Creates an empty [`Rules`] instance with no ICANN or PRIVATE rules.
+    ///
+    /// Intended for explicit uninitialized fallback states (such as when the `bundled-lists`
+    /// feature is disabled) before a list is loaded from disk or network.
+    #[must_use]
+    pub fn empty() -> Self {
+        Self {
+            icann: RuleTrie::default(),
+            private: RuleTrie::default(),
+        }
+    }
+
     /// Parses Public Suffix List text with [`ParseLimits::default_psl`].
     ///
     /// PHP equivalent: `Rules::fromString($content)`.
     ///
     /// # Errors
     ///
-    /// Returns [`LoadPublicSuffixListError`] if the input exceeds size/rule limits or contains an
-    /// invalid rule.
+    /// Returns [`LoadPublicSuffixListError`] if the input exceeds size/rule limits, has unclosed
+    /// or malformed section markers, contains zero rules, or contains an invalid rule.
     pub fn from_str_checked(content: &str) -> Result<Self, LoadPublicSuffixListError> {
         Self::from_str_with_limits(content, ParseLimits::default_psl())
     }
@@ -235,7 +333,8 @@ impl Rules {
     ///
     /// # Errors
     ///
-    /// Returns [`LoadPublicSuffixListError`] if the input exceeds limits or contains an invalid rule.
+    /// Returns [`LoadPublicSuffixListError`] if the input exceeds limits, is empty/truncated, has
+    /// malformed or out-of-order sections, or contains an invalid rule.
     pub fn from_str_with_limits(
         content: &str,
         limits: ParseLimits,
@@ -250,6 +349,10 @@ impl Rules {
         let mut icann = RuleTrie::default();
         let mut private = RuleTrie::default();
         let mut section = PslSection::None;
+        let mut seen_icann = false;
+        let mut closed_icann = false;
+        let mut seen_private = false;
+        let mut closed_private = false;
         let mut total_rules = 0usize;
 
         for raw_line in content.lines() {
@@ -257,8 +360,45 @@ impl Rules {
             if line.is_empty() {
                 continue;
             }
-            if let Some(next_section) = parse_section_marker(line) {
-                section = next_section;
+            if let Some(marker) = parse_section_marker(line) {
+                match (section, marker) {
+                    (PslSection::None, SectionMarker::BeginIcann) => {
+                        if seen_icann {
+                            return Err(LoadPublicSuffixListError::IncompleteList {
+                                reason: "duplicate BEGIN ICANN DOMAINS marker".to_owned(),
+                            });
+                        }
+                        if seen_private {
+                            return Err(LoadPublicSuffixListError::IncompleteList {
+                                reason: "ICANN section appeared after PRIVATE section".to_owned(),
+                            });
+                        }
+                        seen_icann = true;
+                        section = PslSection::Icann;
+                    }
+                    (PslSection::Icann, SectionMarker::EndIcann) => {
+                        closed_icann = true;
+                        section = PslSection::None;
+                    }
+                    (PslSection::None, SectionMarker::BeginPrivate) => {
+                        if seen_private {
+                            return Err(LoadPublicSuffixListError::IncompleteList {
+                                reason: "duplicate BEGIN PRIVATE DOMAINS marker".to_owned(),
+                            });
+                        }
+                        seen_private = true;
+                        section = PslSection::Private;
+                    }
+                    (PslSection::Private, SectionMarker::EndPrivate) => {
+                        closed_private = true;
+                        section = PslSection::None;
+                    }
+                    _ => {
+                        return Err(LoadPublicSuffixListError::IncompleteList {
+                            reason: format!("unexpected section marker `{line}`"),
+                        });
+                    }
+                }
                 continue;
             }
             if line.contains("//") || section == PslSection::None {
@@ -278,6 +418,31 @@ impl Rules {
                 PslSection::Icann => icann.insert(&labels, is_exception),
                 PslSection::Private => private.insert(&labels, is_exception),
                 PslSection::None => {}
+            }
+        }
+
+        if section != PslSection::None {
+            return Err(LoadPublicSuffixListError::IncompleteList {
+                reason: "unclosed Public Suffix List section before EOF".to_owned(),
+            });
+        }
+
+        if total_rules == 0 {
+            return Err(LoadPublicSuffixListError::IncompleteList {
+                reason: "Public Suffix List contains no rules".to_owned(),
+            });
+        }
+
+        if limits.require_both_sections {
+            if !closed_icann || icann.rule_count == 0 {
+                return Err(LoadPublicSuffixListError::IncompleteList {
+                    reason: "missing or empty ICANN section".to_owned(),
+                });
+            }
+            if !closed_private || private.rule_count == 0 {
+                return Err(LoadPublicSuffixListError::IncompleteList {
+                    reason: "missing or empty PRIVATE section".to_owned(),
+                });
             }
         }
 
@@ -511,20 +676,30 @@ impl Rules {
             return (1, SuffixKind::Unknown);
         }
 
-        let icann_len = self.icann.match_labels(labels);
+        let icann_match = self.icann.match_labels(labels);
         if requested == SuffixKind::Icann {
-            return match icann_len {
-                Some(len) if len > 0 => (len, SuffixKind::Icann),
-                _ => (1, SuffixKind::Unknown),
+            return match icann_match {
+                Some(m) => (m.suffix_len, SuffixKind::Icann),
+                None => (1, SuffixKind::Unknown),
             };
         }
 
-        let private_len = self.private.match_labels(labels);
-        match (icann_len, private_len) {
-            (Some(ilen), Some(plen)) if plen > ilen => (plen, SuffixKind::Private),
-            (Some(ilen), _) if ilen > 0 => (ilen, SuffixKind::Icann),
-            (_, Some(plen)) if plen > 0 => (plen, SuffixKind::Private),
-            _ => (1, SuffixKind::Unknown),
+        let private_match = self.private.match_labels(labels);
+        match (icann_match, private_match) {
+            (Some(im), Some(pm)) => {
+                // Per the PSL Formal Algorithm, an exception rule takes precedence over any
+                // ordinary rule regardless of section.
+                if im.is_exception && !pm.is_exception {
+                    (im.suffix_len, SuffixKind::Icann)
+                } else if (pm.is_exception && !im.is_exception) || pm.suffix_len > im.suffix_len {
+                    (pm.suffix_len, SuffixKind::Private)
+                } else {
+                    (im.suffix_len, SuffixKind::Icann)
+                }
+            }
+            (Some(im), None) => (im.suffix_len, SuffixKind::Icann),
+            (None, Some(pm)) => (pm.suffix_len, SuffixKind::Private),
+            (None, None) => (1, SuffixKind::Unknown),
         }
     }
 }

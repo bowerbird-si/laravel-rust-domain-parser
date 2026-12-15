@@ -132,20 +132,23 @@ upstream = "Domain::when(), RegisteredName::when(), Suffix::when(), ResolvedDoma
 status = "covered"
 tests = [
   "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_domain_group",
+  "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_when_helpers_across_value_objects",
   "conformance/cases/domain.json#domain-when-true",
   "conformance/cases/domain.json#domain-when-false",
 ]
 
 [[ability]]
 id = "domain.strict_validation"
-upstream = "Host length, STD3 ASCII rules, ACE validation, percent-encoding, and mixed-script checks"
+upstream = "Host length, STD3 ASCII rules, hyphen 3-4, ACE validation, toUnicode normalization, WHATWG IPv4 exclusion, percent-encoding, and script-mixing checks"
 status = "diverged"
-reason = "This package enforces strict DNS wire bounds (253 ASCII bytes, 63 bytes per label, 127 labels), validates Punycode ACE labels on ASCII inputs, rejects percent-encoded ASCII bytes and non-STD3 punctuation, and rejects single-label cross-script homographs under the UTS #39 Highly Restrictive profile."
+reason = "This package enforces DNS wire bounds (253 ASCII bytes, 63 bytes per label, 127 labels), UTS #46 STD3/hyphen 3-4/BiDi/joiner and ACE round-trip validation on both ASCII and Unicode inputs (lowercasing plain uppercase inputs in to_unicode), WHATWG URL Standard IPv4/numeric-final-label exclusion on Domain, percent-encoded ASCII rejection, and a per-label script-mixing policy inspired by UTS #39 using Unicode Script and Script_Extensions (not the full UTS #39 Identifier Profile or confusable skeleton algorithm)."
 tests = [
   "crates/laravel-rust-domain-parser-core/tests/security.rs::rejects_oversized_raw_host_and_dns_wire_length",
   "crates/laravel-rust-domain-parser-core/tests/security.rs::rejects_invalid_punycode_on_ascii_input",
   "crates/laravel-rust-domain-parser-core/tests/security.rs::rejects_mixed_script_homographs_without_broadening",
   "crates/laravel-rust-domain-parser-core/tests/security.rs::rejects_percent_encoded_ascii_delimiters_and_sub_delims",
+  "crates/laravel-rust-domain-parser-core/tests/security.rs::rejects_reserved_hyphens_3_4_and_script_extension_mismatches",
+  "crates/laravel-rust-domain-parser-core/tests/security.rs::aligns_ipv4_exclusion_with_whatwg_and_allows_numeric_sld",
 ]
 
 # --- IDNA UTS #46 ---
@@ -281,6 +284,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_rules_group",
+  "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_from_path_loads_valid_psl_and_iana_files",
   "conformance/cases/rules.json#rules-from-string-custom",
   "conformance/cases/rules.json#rules-from-string-invalid-rule",
   "conformance/cases/rules.json#rules-from-path-missing",
@@ -347,12 +351,16 @@ tests = [
 
 [[ability]]
 id = "rules.bounded_loading"
-upstream = "Size, rule-count, and transport bounds when loading PSL and IANA lists"
+upstream = "Size, rule-count, grammar, snapshot-completeness, and transport bounds when loading PSL and IANA lists"
 status = "diverged"
-reason = "This package enforces default byte and entry caps when reading lists from strings, files, or HTTP responses, requires HTTPS by default, disables HTTP redirects, and redacts URI credentials and query strings in errors."
+reason = "This package enforces default byte, entry, and label-depth caps, requires complete ordered PSL sections (both ICANN and PRIVATE on cached and remote snapshots by default) and non-empty IANA lists, enforces the PSL single-leftmost-wildcard grammar, uses versioned case-preserving cache keys, requires HTTPS by default, disables HTTP redirects, enables origin-only request tracing redaction, and redacts malformed or credential-bearing URIs."
 tests = [
   "crates/laravel-rust-domain-parser-core/tests/security.rs::enforces_psl_and_iana_size_and_rule_bounds",
   "crates/laravel-rust-domain-parser-core/tests/security.rs::redacts_uri_secrets_and_enforces_https_by_default",
+  "crates/laravel-rust-domain-parser-core/tests/security.rs::rejects_incomplete_truncated_and_empty_snapshots",
+  "crates/laravel-rust-domain-parser-core/tests/security.rs::rejects_malformed_psl_wildcard_grammar",
+  "crates/laravel-rust-domain-parser-core/tests/security.rs::cache_key_preserves_case_sensitive_components_and_versions_prefix",
+  "crates/laravel-rust-domain-parser/tests/adapter.rs::incomplete_and_empty_snapshots_are_rejected_from_remote_and_cache",
 ]
 
 # --- IANA Root Zone Top-Level Domains ---
@@ -364,9 +372,18 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_tlds_group",
+  "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_from_path_loads_valid_psl_and_iana_files",
   "conformance/cases/tlds.json#tlds-metadata-custom",
   "conformance/cases/tlds.json#tlds-from-string-invalid-header-fails",
   "conformance/cases/tlds.json#tlds-from-path-missing",
+]
+
+[[ability]]
+id = "tlds.parse"
+upstream = "TopLevelDomains::parse($content)"
+status = "covered"
+tests = [
+  "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_tlds_parse_and_preserves_insertion_order",
 ]
 
 [[ability]]
@@ -375,6 +392,7 @@ upstream = "TopLevelDomains::version(), lastUpdated(), count(), isEmpty(), getIt
 status = "covered"
 tests = [
   "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_tlds_group",
+  "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_tlds_parse_and_preserves_insertion_order",
   "conformance/cases/tlds.json#tlds-metadata-custom",
 ]
 
@@ -409,10 +427,19 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-domain-parser-core/tests/conformance.rs::conformance_storage_group",
+  "crates/laravel-rust-domain-parser/tests/adapter.rs::real_http_client_maps_error_statuses_and_storage_factory_honors_prefix_and_ttl",
   "conformance/cases/storage.json#storage-rules-cache-miss-then-hit",
   "conformance/cases/storage.json#storage-rules-http-404-fails",
   "conformance/cases/storage.json#storage-tlds-cache-miss-then-hit",
   "conformance/cases/storage.json#storage-tlds-http-503-fails",
+]
+
+[[ability]]
+id = "storage.factory"
+upstream = "PsrStorageFactory::createPublicSuffixListStorage($cachePrefix, $cacheTtl), createTopLevelDomainListStorage($cachePrefix, $cacheTtl)"
+status = "covered"
+tests = [
+  "crates/laravel-rust-domain-parser/tests/adapter.rs::real_http_client_maps_error_statuses_and_storage_factory_honors_prefix_and_ttl",
 ]
 
 # --- Error hierarchy and PHP-only hooks ---

@@ -18,6 +18,7 @@ Configure environment variables for remote Public Suffix List and IANA TLD refre
 | `DOMAIN_PARSER_PSL_MAX_BYTES` | `psl_max_bytes` | `4194304` (4 MiB) | Maximum accepted PSL byte size |
 | `DOMAIN_PARSER_IANA_MAX_BYTES` | `iana_max_bytes` | `524288` (512 KiB) | Maximum accepted IANA list byte size |
 | `DOMAIN_PARSER_ALLOW_HTTP` | `allow_http` | `false` | Permit plaintext `http://` list URLs |
+| `DOMAIN_PARSER_REQUIRE_BOTH_SECTIONS` | `require_both_sections` | `true` | Require both complete ICANN and PRIVATE sections on cached and remote PSL snapshots |
 
 Invalid URLs, zero timeouts, zero byte caps, or unknown cache store names fail application boot immediately rather than failing at request time.
 
@@ -36,13 +37,13 @@ If a remote refresh fails (timeout, HTTP 4xx/5xx, oversized body, or malformed t
 
 Attach `ValidDomain` to string fields in `#[laravel::input]` structs. The rule is non-implicit (missing, empty, or `null` optional fields pass unless paired with `required`).
 
-| Builder call | Policy | Accepts |
+| Builder call | Policy | Consulted list and bare-suffix handling |
 | --- | --- | --- |
-| `ValidDomain::new()` | `DomainPolicy::KnownPublicSuffix` | Registrable domains with a known ICANN or private PSL suffix |
-| `ValidDomain::new().icann()` | `DomainPolicy::Icann` | Registrable domains with a known ICANN suffix |
-| `ValidDomain::new().private()` | `DomainPolicy::Private` | Registrable domains with a known private suffix (such as `app.github.io`) |
-| `ValidDomain::new().iana()` | `DomainPolicy::Iana` | Registrable domains whose TLD is in the IANA Root Zone Database |
-| `ValidDomain::new().allow_unknown_tld()` | `DomainPolicy::AnyRegistrable` | Any syntactically valid registrable domain, including unlisted TLDs |
+| `ValidDomain::new()` | `DomainPolicy::KnownPublicSuffix` | Combined PSL (ICANN + PRIVATE); accepts registrable domains with a known suffix and rejects bare ICANN (`co.uk`) and private (`github.io`) suffixes. **Use this default for cookie and tenant boundaries.** |
+| `ValidDomain::new().icann()` | `DomainPolicy::Icann` | ICANN section only; rejects bare ICANN suffixes (`co.uk`) but ignores PRIVATE rules, so `github.io` is treated as registrable under `io`. Do not use for shared-host tenant or cookie isolation. |
+| `ValidDomain::new().private()` | `DomainPolicy::Private` | PRIVATE section only; accepts registrable domains under a private suffix (`app.github.io`) and rejects bare private suffixes (`github.io`) and ICANN-only domains. |
+| `ValidDomain::new().iana()` | `DomainPolicy::Iana` | IANA Root Zone TLD list only (single-label TLDs); ignores multi-label ICANN (`co.uk`) and private (`github.io`) suffixes. Do not use for cookie or tenant isolation. |
+| `ValidDomain::new().allow_unknown_tld()` | `DomainPolicy::AnyRegistrable` | Combined PSL (ICANN + PRIVATE) with implicit `*` for unlisted TLDs; rejects bare ICANN (`co.uk`) and private (`github.io`) suffixes while accepting multi-label unlisted-TLD domains (`app.internal`). |
 | `.message("...")` | Any | Overrides the default failure message (`ValidDomain::MESSAGE`) |
 
-All policies reject IP addresses, bare public suffixes (such as `co.uk` or `github.io`), oversized inputs, invalid Punycode, and mixed-script labels.
+All policies reject IP addresses (including WHATWG URL IPv4 shorthands and numeric-final-label hosts), oversized inputs, invalid Punycode, reserved hyphens at positions 3–4, and mixed-script labels.

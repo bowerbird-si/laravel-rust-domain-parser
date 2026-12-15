@@ -65,6 +65,13 @@ fn assert_domain_matches(id: &str, expected: &Value, actual: &Domain) {
         .collect();
     let act_labels: Vec<&str> = actual.labels().iter().map(String::as_str).collect();
     assert_eq!(exp_labels, act_labels, "case {id}: labels");
+    let iter_labels: Vec<&str> = actual.iter().map(String::as_str).collect();
+    assert_eq!(exp_labels, iter_labels, "case {id}: iter()");
+    assert_eq!(
+        serde_json::to_value(actual).unwrap(),
+        expected["value"],
+        "case {id}: json"
+    );
     assert_eq!(
         expected["is_ascii"].as_bool(),
         Some(actual.is_ascii()),
@@ -118,6 +125,12 @@ fn assert_registered_name_matches(id: &str, expected: &Value, actual: &Registere
         expected["unicode"].as_str(),
         actual.to_unicode().value(),
         "case {id}: unicode"
+    );
+    assert_eq!(actual.iter().count(), actual.len(), "case {id}: iter().count()");
+    assert_eq!(
+        serde_json::to_value(actual).unwrap(),
+        expected["value"],
+        "case {id}: json"
     );
 }
 
@@ -177,6 +190,11 @@ fn assert_suffix_matches(id: &str, expected: &Value, actual: &Suffix) {
         actual.to_unicode().value(),
         "case {id}: suffix.unicode"
     );
+    assert_eq!(
+        serde_json::to_value(actual).unwrap(),
+        expected["value"],
+        "case {id}: suffix.json"
+    );
 }
 
 fn assert_resolved_matches(id: &str, expected: &Value, actual: &ResolvedDomain) {
@@ -227,6 +245,11 @@ fn assert_resolved_matches(id: &str, expected: &Value, actual: &ResolvedDomain) 
         actual.to_unicode().value(),
         "case {id}: unicode"
     );
+    assert_eq!(
+        serde_json::to_value(actual).unwrap(),
+        expected["value"],
+        "case {id}: resolved.json"
+    );
 }
 
 fn error_name(err: &DomainParserError) -> &'static str {
@@ -262,11 +285,21 @@ fn conformance_domain_group() {
                         let info = err
                             .idna_info()
                             .unwrap_or_else(|| panic!("case {id}: missing idna_info on {err:?}"));
+                        let matched = info.errors() & (exp_bits as u32);
                         assert_ne!(
-                            info.errors() & (exp_bits as u32),
+                            matched,
                             0,
                             "case {id}: expected bit {exp_bits}, got {}",
                             info.errors()
+                        );
+                        let single_bit = 1u32 << matched.trailing_zeros();
+                        assert!(
+                            info.error(single_bit).is_some(),
+                            "case {id}: info.error({single_bit}) returned None"
+                        );
+                        assert!(
+                            !info.error_list().is_empty(),
+                            "case {id}: info.error_list() must not be empty"
                         );
                     }
                 }
@@ -423,11 +456,21 @@ fn conformance_idna_group() {
                 let info = err
                     .idna_info()
                     .unwrap_or_else(|| panic!("case {id}: expected idna_info on {err:?}"));
+                let matched = info.errors() & (exp_bits as u32);
                 assert_ne!(
-                    info.errors() & (exp_bits as u32),
+                    matched,
                     0,
                     "case {id}: expected bit {exp_bits}, got {}",
                     info.errors()
+                );
+                let single_bit = 1u32 << matched.trailing_zeros();
+                assert!(
+                    info.error(single_bit).is_some(),
+                    "case {id}: info.error({single_bit}) returned None"
+                );
+                assert!(
+                    info.error_list().iter().any(|(bit, _)| *bit == single_bit),
+                    "case {id}: info.error_list() missing bit {single_bit}"
                 );
             }
         }
@@ -616,15 +659,14 @@ fn conformance_tlds_group() {
                         Some(list.is_empty()),
                         "case {id}: is_empty"
                     );
-                    let mut exp_items: Vec<&str> = ok["items"]
+                    let exp_items: Vec<&str> = ok["items"]
                         .as_array()
                         .unwrap()
                         .iter()
                         .map(|v| v.as_str().unwrap())
                         .collect();
-                    exp_items.sort_unstable();
                     let act_items: Vec<&str> = list.iter().collect();
-                    assert_eq!(exp_items, act_items, "case {id}: items");
+                    assert_eq!(exp_items, act_items, "case {id}: items (input order preserved)");
                 } else {
                     let err = parsed.expect_err(&format!("case {id}: expected error"));
                     assert_eq!(
@@ -836,4 +878,100 @@ fn conformance_case_ids_are_unique_and_non_empty() {
         }
     }
     assert_eq!(seen.len(), 166);
+}
+
+#[test]
+fn conformance_when_helpers_across_value_objects() {
+    let rn = RegisteredName::from_idna2008(Some("example.com")).unwrap();
+    let rn_true = rn.when(
+        true,
+        |x| x.with_root_label().ok(),
+        None::<fn(&RegisteredName) -> Option<RegisteredName>>,
+    );
+    assert_eq!(rn_true.value(), Some("example.com."));
+    let rn_false = rn.when(
+        false,
+        |x| Some(x.clear()),
+        Some(|x: &RegisteredName| x.prepend(Some("www")).ok()),
+    );
+    assert_eq!(rn_false.value(), Some("www.example.com"));
+
+    let suffix = Suffix::from_icann(Some("co.uk")).unwrap();
+    let suf_true = suffix.when(
+        true,
+        |s| s.with_root_label().ok(),
+        None::<fn(&Suffix) -> Option<Suffix>>,
+    );
+    assert_eq!(suf_true.value(), Some("co.uk."));
+    let suf_false = suffix.when(
+        false,
+        |s| Some(s.to_ascii()),
+        Some(|s: &Suffix| Some(s.without_root_label())),
+    );
+    assert_eq!(suf_false.value(), Some("co.uk"));
+
+    let resolved = Rules::bundled().resolve(Some("www.example.com"));
+    let res_true = resolved.when(
+        true,
+        |r| r.with_root_label().ok(),
+        None::<fn(&ResolvedDomain) -> Option<ResolvedDomain>>,
+    );
+    assert_eq!(res_true.value(), Some("www.example.com."));
+    let res_false = resolved.when(
+        false,
+        |r| r.with_root_label().ok(),
+        Some(|r: &ResolvedDomain| r.with_sub_domain(Some("api")).ok()),
+    );
+    assert_eq!(res_false.value(), Some("api.example.com"));
+}
+
+#[test]
+fn conformance_from_path_loads_valid_psl_and_iana_files() {
+    let dir = std::env::temp_dir().join(format!(
+        "laravel-rust-domain-parser-conformance-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let psl_path = dir.join("psl.dat");
+    let iana_path = dir.join("tlds.txt");
+
+    std::fs::write(
+        &psl_path,
+        "// ===BEGIN ICANN DOMAINS===\nexample\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\napps.example\n// ===END PRIVATE DOMAINS===\n",
+    )
+    .unwrap();
+    std::fs::write(
+        &iana_path,
+        "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nORG\nCOM\nNET\n",
+    )
+    .unwrap();
+
+    let rules = Rules::from_path(&psl_path).unwrap();
+    let resolved = rules.resolve(Some("tenant.apps.example"));
+    assert_eq!(resolved.suffix().value(), Some("apps.example"));
+    assert!(resolved.suffix().is_private());
+
+    let tlds = TopLevelDomains::from_path(&iana_path).unwrap();
+    assert_eq!(tlds.version(), "2026121500");
+    assert_eq!(tlds.iter().collect::<Vec<_>>(), vec!["org", "com", "net"]);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn conformance_tlds_parse_and_preserves_insertion_order() {
+    let raw =
+        "# Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC\nORG\nCOM\nXN--P1AI\nNET\nCOM\n";
+    let parsed = TopLevelDomains::parse(raw).unwrap();
+    assert_eq!(parsed.version(), "2026121500");
+    assert_eq!(parsed.last_updated().to_rfc3339(), "2026-12-15T07:07:01+00:00");
+    assert_eq!(parsed.records(), &["org", "com", "xn--p1ai", "net"]);
+
+    let list = TopLevelDomains::from_str_checked(raw).unwrap();
+    assert_eq!(
+        list.iter().collect::<Vec<_>>(),
+        vec!["org", "com", "xn--p1ai", "net"]
+    );
+    assert!(list.contains("рф"));
+    assert!(list.contains("COM"));
 }

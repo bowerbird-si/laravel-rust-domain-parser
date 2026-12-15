@@ -8,7 +8,7 @@ text = "Splits hostnames into suffix, second-level domain, registrable domain, a
 
 [[feature]]
 title = "Strict IDNA UTS #46 and script checks"
-text = "Validates DNS length bounds, STD3 ASCII rules, BiDi, Punycode ACE labels, and UTS #39 per-label mixed-script safety on both ASCII and Unicode inputs."
+text = "Validates DNS length bounds, STD3 ASCII rules, hyphens at positions 3-4, BiDi, Punycode ACE labels, and per-label Script_Extensions mixing safety on both ASCII and Unicode inputs."
 
 [[feature]]
 title = "Bundled snapshots with sync metadata"
@@ -58,7 +58,7 @@ use laravel_rust_domain_parser::{DomainParserServiceProvider, ValidDomain};
 #[laravel::input]
 #[validate(anyone)]
 pub struct TenantHostname {
-    #[validate(required, ValidDomain::new().icann())]
+    #[validate(required, ValidDomain::new())]
     pub hostname: String,
 }
 

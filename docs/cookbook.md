@@ -27,9 +27,9 @@ fn main() -> Result<(), DomainParserError> {
 
 **How it works and pitfalls:** `get_cookie_domain` consults both ICANN and PRIVATE sections and fails when the host equals a public suffix (such as `github.io` or `co.uk`), is a single label, or is an IP address. Calling `.to_ascii()` guarantees a lowercase ASCII Punycode string suitable for `Set-Cookie` headers.
 
-## Validate tenant hostnames across ICANN and private policies
+## Validate tenant hostnames across combined and private policies
 
-**Goal:** accept custom tenant domains on a Laravel for Rust endpoint while rejecting bare suffixes, IP addresses, and mixed-script homographs.
+**Goal:** accept custom tenant domains on a Laravel for Rust endpoint while rejecting bare ICANN and shared-hosting private suffixes (such as `co.uk` and `github.io`), IP addresses, and mixed-script homographs.
 
 **Setup:** register `DomainParserServiceProvider::new()` on your application.
 
@@ -40,7 +40,7 @@ use laravel_rust_domain_parser::ValidDomain;
 #[laravel::input]
 #[validate(anyone)]
 pub struct UpdateTenantDomains {
-    #[validate(required, ValidDomain::new().icann())]
+    #[validate(required, ValidDomain::new())]
     pub primary_domain: String,
     #[validate(ValidDomain::new().private().message("Enter a supported hosted domain."))]
     pub preview_domain: Option<String>,
@@ -51,7 +51,7 @@ pub async fn update(Valid(form): Valid<UpdateTenantDomains>) -> String {
 }
 ```
 
-**How it works and pitfalls:** `primary_domain` requires a known ICANN suffix (`example.com`, `ulb.ac.be`), whereas `preview_domain` is optional and requires a known private suffix (`tenant.github.io`). Combining `.icann()` with `required` prevents empty strings from bypassing validation.
+**How it works and pitfalls:** `ValidDomain::new()` uses `DomainPolicy::KnownPublicSuffix`, consulting both the ICANN and PRIVATE sections so bare suffixes like `co.uk` and `github.io` are rejected while registrable domains like `example.com` and `tenant.github.io` are accepted. `preview_domain` is optional and restricts input to the PRIVATE section. Do not use `.icann()` or `.iana()` for shared-host tenant or cookie isolation: those policies consult only their selected list and treat `github.io` as registrable under `io`. Combining `ValidDomain` with `required` prevents empty strings from bypassing validation.
 
 ## Refresh cached lists and test with `client::fake()`
 
@@ -69,7 +69,7 @@ async fn refresh_with_fake(app: &Application) -> laravel::Result<()> {
     app.scope(|| async {
         let http = client::fake().with(
             psl_url,
-            "// ===BEGIN ICANN DOMAINS===\ncustomtld\n// ===END ICANN DOMAINS===\n",
+            "// ===BEGIN ICANN DOMAINS===\ncustomtld\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nhost.customtld\n// ===END PRIVATE DOMAINS===\n",
         );
 
         let parser = laravel::resolve::<DomainParser>().await?;

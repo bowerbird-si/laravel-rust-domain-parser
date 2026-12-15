@@ -83,7 +83,7 @@ pub enum SyntaxError {
         /// Structured UTS #46 diagnostic details.
         info: IdnaInfo,
     },
-    /// A single label mixes incompatible Unicode scripts (UTS #39 Highly Restrictive profile).
+    /// A single label mixes incompatible Unicode scripts under the per-label script-mixing policy.
     #[error("the host `{host}` contains a mixed-script label `{label}`")]
     MixedScript {
         /// The rejected input.
@@ -276,6 +276,12 @@ pub enum LoadPublicSuffixListError {
         /// Maximum permitted labels.
         max_labels: usize,
     },
+    /// The Public Suffix List is empty, truncated, or has malformed or missing section boundaries.
+    #[error("Public Suffix List is incomplete or malformed: {reason}")]
+    IncompleteList {
+        /// Human-readable reason describing the structural defect.
+        reason: String,
+    },
 }
 
 /// Error parsing IANA Root Zone Top-Level Domain list data.
@@ -324,4 +330,7 @@ pub enum LoadTopLevelDomainListError {
         /// Maximum permitted entries.
         max_entries: usize,
     },
+    /// The IANA TLD list header was parsed, but the list contained zero TLD records.
+    #[error("Top-Level Domain list contains no entries")]
+    EmptyList,
 }

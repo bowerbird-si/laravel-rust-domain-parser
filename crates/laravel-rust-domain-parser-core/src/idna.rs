@@ -385,8 +385,7 @@ fn diagnose_idna_errors(decoded: &str) -> u32 {
             flags |= ERROR_HYPHEN_3_4;
         }
         if lower.starts_with("xn--") {
-            let (u, res) =
-                Uts46::new().to_unicode(lower.as_bytes(), AsciiDenyList::STD3, Hyphens::CheckFirstLast);
+            let (u, res) = Uts46::new().to_unicode(lower.as_bytes(), AsciiDenyList::STD3, Hyphens::Check);
             if res.is_err() || u.contains('\u{FFFD}') {
                 flags |= ERROR_PUNYCODE;
             }
@@ -450,9 +449,9 @@ pub fn to_ascii(domain: &str, options: IdnaOptions) -> Result<IdnaInfo, SyntaxEr
         apply_transitional_mapping(&decoded)
     };
 
-    // Always enforce STD3 ASCII rules for DNS hostname safety (never allow punctuation/sub-delims).
+    // Always enforce STD3 ASCII rules and UTS #46 hyphen rules (positions 1, end, and 3-4).
     let deny = AsciiDenyList::STD3;
-    let hyphens = Hyphens::CheckFirstLast;
+    let hyphens = Hyphens::Check;
     let uts46 = Uts46::new();
 
     let ascii = match uts46.to_ascii(prepared.as_bytes(), deny, hyphens, DnsLength::VerifyAllowRootDot) {
@@ -495,7 +494,7 @@ pub fn to_ascii(domain: &str, options: IdnaOptions) -> Result<IdnaInfo, SyntaxEr
         }
     }
 
-    // Also validate Unicode form (round-trip) and per-label UTS #39 script safety so invalid
+    // Also validate Unicode form (round-trip) and per-label script-mixing safety so invalid
     // `xn--` Punycode labels and mixed-script homographs are rejected even on ASCII-only inputs.
     let (unicode_cow, unicode_res) = uts46.to_unicode(ascii.as_bytes(), deny, hyphens);
     if unicode_res.is_err() || unicode_cow.contains('\u{FFFD}') {
@@ -551,7 +550,7 @@ pub fn to_unicode(domain: &str, options: IdnaOptions) -> Result<IdnaInfo, Syntax
     let ascii = ascii_info.result();
 
     let (unicode_cow, unicode_res) =
-        Uts46::new().to_unicode(ascii.as_bytes(), AsciiDenyList::STD3, Hyphens::CheckFirstLast);
+        Uts46::new().to_unicode(ascii.as_bytes(), AsciiDenyList::STD3, Hyphens::Check);
     if unicode_res.is_err() || unicode_cow.contains('\u{FFFD}') {
         let flags = diagnose_idna_errors(ascii);
         let info = IdnaInfo::new(String::new(), ascii_info.is_transitional_different(), flags);

@@ -2,7 +2,7 @@
 //!
 //! PHP equivalents: `Pdp\TopLevelDomains` and `Pdp\TopLevelDomainList`.
 
-use std::collections::BTreeSet;
+use std::collections::HashSet;
 use std::fmt;
 use std::fs::File;
 use std::io::Read;
@@ -158,38 +158,85 @@ impl fmt::Display for Timestamp {
     }
 }
 
+/// Parsed metadata and ordered TLD entries returned by [`TopLevelDomains::parse`].
+///
+/// PHP equivalent: the array returned by `TopLevelDomains::parse($content)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedTopLevelDomains {
+    version: String,
+    last_updated: Timestamp,
+    records: Vec<String>,
+}
+
+impl ParsedTopLevelDomains {
+    /// Returns the IANA list version string (for example `"2026121500"`).
+    #[must_use]
+    pub fn version(&self) -> &str {
+        &self.version
+    }
+
+    /// Returns the UTC timestamp from the IANA list header.
+    #[must_use]
+    pub fn last_updated(&self) -> Timestamp {
+        self.last_updated
+    }
+
+    /// Returns all parsed ASCII TLDs in input order.
+    #[must_use]
+    pub fn records(&self) -> &[String] {
+        &self.records
+    }
+}
+
 /// Parsed IANA Root Zone Database Top-Level Domain list.
 ///
 /// PHP equivalent: `Pdp\TopLevelDomains`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TopLevelDomains {
-    records: BTreeSet<String>,
+    records: Vec<String>,
+    lookup: HashSet<String>,
     version: String,
     last_updated: Timestamp,
 }
 
 impl TopLevelDomains {
-    /// Parses IANA TLD list text with [`ParseLimits::default_iana`].
+    /// Creates an empty [`TopLevelDomains`] placeholder with no entries.
     ///
-    /// PHP equivalent: `TopLevelDomains::fromString($content)`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`LoadTopLevelDomainListError`] if the header, lines, or TLDs are invalid, or if
-    /// size/entry limits are exceeded.
-    pub fn from_str_checked(content: &str) -> Result<Self, LoadTopLevelDomainListError> {
-        Self::from_str_with_limits(content, ParseLimits::default_iana())
+    /// Intended for explicit uninitialized fallback states (such as when the `bundled-lists`
+    /// feature is disabled) before a list is loaded from disk or network.
+    #[must_use]
+    pub fn empty() -> Self {
+        Self {
+            records: Vec::new(),
+            lookup: HashSet::new(),
+            version: "0".to_owned(),
+            last_updated: Timestamp::new(1970, 1, 1, 0, 0, 0),
+        }
     }
 
-    /// Parses IANA TLD list text with explicit [`ParseLimits`].
+    /// Parses IANA TLD list text into structured metadata and ordered TLD records with
+    /// [`ParseLimits::default_iana`].
+    ///
+    /// PHP equivalent: `TopLevelDomains::parse($content)`.
     ///
     /// # Errors
     ///
-    /// Returns [`LoadTopLevelDomainListError`] if validation or limits fail.
-    pub fn from_str_with_limits(
+    /// Returns [`LoadTopLevelDomainListError`] if the header, lines, or TLDs are invalid, if the
+    /// list contains zero entries, or if size/entry limits are exceeded.
+    pub fn parse(content: &str) -> Result<ParsedTopLevelDomains, LoadTopLevelDomainListError> {
+        Self::parse_with_limits(content, ParseLimits::default_iana())
+    }
+
+    /// Parses IANA TLD list text into structured metadata and ordered TLD records with explicit
+    /// [`ParseLimits`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LoadTopLevelDomainListError`] if validation, non-empty checks, or limits fail.
+    pub fn parse_with_limits(
         content: &str,
         limits: ParseLimits,
-    ) -> Result<Self, LoadTopLevelDomainListError> {
+    ) -> Result<ParsedTopLevelDomains, LoadTopLevelDomainListError> {
         if content.len() > limits.max_bytes {
             return Err(LoadTopLevelDomainListError::TooLarge {
                 bytes: content.len(),
@@ -198,7 +245,8 @@ impl TopLevelDomains {
         }
 
         let mut header: Option<(String, Timestamp)> = None;
-        let mut records = BTreeSet::new();
+        let mut records = Vec::new();
+        let mut seen = HashSet::new();
 
         for raw_line in content.lines() {
             let line = raw_line.trim();
@@ -221,6 +269,14 @@ impl TopLevelDomains {
                     source: Some(source),
                 }
             })?;
+            // Reject all-numeric or WHATWG IPv4-number TLDs (RFC 3696 §2) that can never match a
+            // valid DNS Domain.
+            Domain::from_registered_name(suffix.domain().clone()).map_err(|source| {
+                LoadTopLevelDomainListError::InvalidTopLevelDomain {
+                    content: line.to_owned(),
+                    source: Some(source),
+                }
+            })?;
             let ascii = suffix.to_ascii().as_str().to_owned();
             if ascii.is_empty() {
                 return Err(LoadTopLevelDomainListError::InvalidTopLevelDomain {
@@ -228,12 +284,14 @@ impl TopLevelDomains {
                     source: None,
                 });
             }
-            records.insert(ascii);
-            if records.len() > limits.max_rules {
-                return Err(LoadTopLevelDomainListError::TooManyEntries {
-                    count: records.len(),
-                    max_entries: limits.max_rules,
-                });
+            if seen.insert(ascii.clone()) {
+                records.push(ascii);
+                if records.len() > limits.max_rules {
+                    return Err(LoadTopLevelDomainListError::TooManyEntries {
+                        count: records.len(),
+                        max_entries: limits.max_rules,
+                    });
+                }
             }
         }
 
@@ -241,10 +299,45 @@ impl TopLevelDomains {
             return Err(LoadTopLevelDomainListError::FailedConversion);
         };
 
-        Ok(Self {
-            records,
+        if records.is_empty() {
+            return Err(LoadTopLevelDomainListError::EmptyList);
+        }
+
+        Ok(ParsedTopLevelDomains {
             version,
             last_updated,
+            records,
+        })
+    }
+
+    /// Parses IANA TLD list text with [`ParseLimits::default_iana`].
+    ///
+    /// PHP equivalent: `TopLevelDomains::fromString($content)`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LoadTopLevelDomainListError`] if the header, lines, or TLDs are invalid, if the
+    /// list contains zero entries, or if size/entry limits are exceeded.
+    pub fn from_str_checked(content: &str) -> Result<Self, LoadTopLevelDomainListError> {
+        Self::from_str_with_limits(content, ParseLimits::default_iana())
+    }
+
+    /// Parses IANA TLD list text with explicit [`ParseLimits`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LoadTopLevelDomainListError`] if validation or limits fail.
+    pub fn from_str_with_limits(
+        content: &str,
+        limits: ParseLimits,
+    ) -> Result<Self, LoadTopLevelDomainListError> {
+        let parsed = Self::parse_with_limits(content, limits)?;
+        let lookup = parsed.records.iter().cloned().collect();
+        Ok(Self {
+            records: parsed.records,
+            lookup,
+            version: parsed.version,
+            last_updated: parsed.last_updated,
         })
     }
 
@@ -347,10 +440,10 @@ impl TopLevelDomains {
         let Ok(suffix) = Suffix::from_iana(Some(tld)) else {
             return false;
         };
-        self.records.contains(suffix.to_ascii().as_str())
+        self.lookup.contains(suffix.to_ascii().as_str())
     }
 
-    /// Iterates over all ASCII TLDs in deterministic sorted order.
+    /// Iterates over all ASCII TLDs in input order.
     ///
     /// PHP equivalent: `TopLevelDomains::getIterator()`.
     pub fn iter(&self) -> impl Iterator<Item = &str> {
@@ -449,7 +542,7 @@ impl TopLevelDomains {
             .without_root_label()
             .to_ascii()
             .label(0)
-            .is_some_and(|tld| self.records.contains(tld))
+            .is_some_and(|tld| self.lookup.contains(tld))
     }
 }
 

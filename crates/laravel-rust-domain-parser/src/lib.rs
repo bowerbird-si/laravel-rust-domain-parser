@@ -15,7 +15,7 @@
 //! #[laravel::input]
 //! #[validate(anyone)]
 //! struct TenantDomain {
-//!     #[validate(required, ValidDomain::new().icann())]
+//!     #[validate(required, ValidDomain::new())]
 //!     domain: String,
 //! }
 //!
@@ -39,7 +39,7 @@ mod manager;
 mod provider;
 mod rule;
 
-pub use cache::LaravelListCache;
+pub use cache::{LaravelListCache, StorageFactory};
 pub use config::{DEFAULT_MAX_IANA_BYTES, DomainParserConfig};
 pub use http::LaravelHttpClient;
 pub use manager::DomainParser;
@@ -56,10 +56,11 @@ pub use laravel_rust_domain_parser_core::{
     ERROR_LEADING_HYPHEN, ERROR_PUNYCODE, ERROR_TRAILING_HYPHEN, FetchLimits, IdnaInfo, IdnaMode,
     IdnaOptions, LoadPublicSuffixListError, LoadResourceError, LoadTopLevelDomainListError,
     MAX_DNS_DOMAIN_BYTES, MAX_DNS_LABEL_BYTES, MAX_DNS_LABELS, MAX_HOST_INPUT_BYTES, MemoryCache,
-    PUBLIC_SUFFIX_LIST_URI, ParseLimits, RegisteredName, ResolveError, ResolvedDomain, Rules, RulesCache,
-    RulesClient, RulesStorage, Suffix, SuffixKind, SyntaxError, TOP_LEVEL_DOMAIN_LIST_URI, Timestamp,
-    TopLevelDomains, TopLevelDomainsCache, TopLevelDomainsClient, TopLevelDomainsStorage, cache_key,
-    redact_uri, to_ascii, to_unicode, validate_fetch_uri,
+    PUBLIC_SUFFIX_LIST_URI, ParseLimits, ParsedTopLevelDomains, REDACTED_INVALID_URI, RegisteredName,
+    ResolveError, ResolvedDomain, Rules, RulesCache, RulesClient, RulesStorage, Suffix, SuffixKind,
+    SyntaxError, TOP_LEVEL_DOMAIN_LIST_URI, Timestamp, TopLevelDomains, TopLevelDomainsCache,
+    TopLevelDomainsClient, TopLevelDomainsStorage, cache_key, redact_uri, to_ascii, to_unicode,
+    validate_fetch_uri,
 };
 
 /// The version of this crate.

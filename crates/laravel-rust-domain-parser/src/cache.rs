@@ -8,10 +8,12 @@ use std::time::Duration;
 use laravel::cache::Repository;
 use laravel::time::ExactDuration;
 use laravel_rust_domain_parser_core::{
-    BoxFuture, ParseLimits, Rules, RulesCache, TopLevelDomains, TopLevelDomainsCache, cache_key,
+    BoxFuture, ParseLimits, Rules, RulesCache, RulesStorage, TopLevelDomains, TopLevelDomainsCache,
+    TopLevelDomainsStorage, cache_key,
 };
 
 use crate::config::DomainParserConfig;
+use crate::http::LaravelHttpClient;
 
 /// Resolves the Laravel cache [`Repository`] selected by `config`.
 pub(crate) fn repository(config: &DomainParserConfig) -> laravel::Result<Repository> {
@@ -171,5 +173,77 @@ impl TopLevelDomainsCache for LaravelListCache {
             let key = self.key("iana", uri);
             repo.forget(&key).await.is_ok()
         })
+    }
+}
+
+/// Factory creating cache-backed [`RulesStorage`] and [`TopLevelDomainsStorage`] instances with
+/// explicit cache key prefix and TTL configuration.
+///
+/// PHP equivalent: `Pdp\Storage\PsrStorageFactory`.
+#[derive(Debug, Clone)]
+pub struct StorageFactory {
+    config: DomainParserConfig,
+}
+
+impl StorageFactory {
+    /// Creates a [`StorageFactory`] from the given [`DomainParserConfig`].
+    #[must_use]
+    pub fn new(config: DomainParserConfig) -> Self {
+        Self { config }
+    }
+
+    /// Creates a Public Suffix List [`RulesStorage`] with the given cache key prefix and optional TTL.
+    ///
+    /// When `cache_ttl` is `None`, the configured [`DomainParserConfig::cache_ttl`] is used.
+    ///
+    /// PHP equivalent: `PsrStorageFactory::createPublicSuffixListStorage($cachePrefix, $cacheTtl)`.
+    #[must_use]
+    pub fn create_public_suffix_list_storage(
+        &self,
+        cache_prefix: impl Into<String>,
+        cache_ttl: Option<Duration>,
+    ) -> RulesStorage<LaravelListCache, LaravelHttpClient> {
+        let mut cfg = self.config.clone();
+        cfg.cache_prefix = cache_prefix.into();
+        if let Some(ttl) = cache_ttl {
+            cfg.cache_ttl = ttl;
+        }
+        RulesStorage::new(
+            LaravelListCache::from_config(&cfg),
+            LaravelHttpClient::new(
+                cfg.psl_fetch_limits(),
+                cfg.iana_fetch_limits(),
+                cfg.psl_parse_limits(),
+                cfg.iana_parse_limits(),
+            ),
+        )
+    }
+
+    /// Creates an IANA Top-Level Domain [`TopLevelDomainsStorage`] with the given cache key prefix
+    /// and optional TTL.
+    ///
+    /// When `cache_ttl` is `None`, the configured [`DomainParserConfig::cache_ttl`] is used.
+    ///
+    /// PHP equivalent: `PsrStorageFactory::createTopLevelDomainListStorage($cachePrefix, $cacheTtl)`.
+    #[must_use]
+    pub fn create_top_level_domain_list_storage(
+        &self,
+        cache_prefix: impl Into<String>,
+        cache_ttl: Option<Duration>,
+    ) -> TopLevelDomainsStorage<LaravelListCache, LaravelHttpClient> {
+        let mut cfg = self.config.clone();
+        cfg.cache_prefix = cache_prefix.into();
+        if let Some(ttl) = cache_ttl {
+            cfg.cache_ttl = ttl;
+        }
+        TopLevelDomainsStorage::new(
+            LaravelListCache::from_config(&cfg),
+            LaravelHttpClient::new(
+                cfg.psl_fetch_limits(),
+                cfg.iana_fetch_limits(),
+                cfg.psl_parse_limits(),
+                cfg.iana_parse_limits(),
+            ),
+        )
     }
 }

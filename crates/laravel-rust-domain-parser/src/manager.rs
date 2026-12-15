@@ -64,6 +64,8 @@ pub struct DomainParser {
     tlds: Arc<RwLock<Arc<TopLevelDomains>>>,
     rules_storage: Arc<RulesStorage<DynRulesCache, DynRulesClient>>,
     tlds_storage: Arc<TopLevelDomainsStorage<DynTldsCache, DynTldsClient>>,
+    rules_refresh_lock: Arc<tokio::sync::Mutex<()>>,
+    tlds_refresh_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl fmt::Debug for DomainParser {
@@ -98,6 +100,8 @@ impl DomainParser {
                 DynTldsCache(tlds_cache),
                 DynTldsClient(tlds_client),
             )),
+            rules_refresh_lock: Arc::new(tokio::sync::Mutex::new(())),
+            tlds_refresh_lock: Arc::new(tokio::sync::Mutex::new(())),
         }
     }
 
@@ -193,6 +197,7 @@ impl DomainParser {
     /// Returns [`DomainParserError`] if fetching or parsing fails; the previous snapshot remains
     /// active.
     pub async fn load_rules(&self) -> Result<Arc<Rules>, DomainParserError> {
+        let _guard = self.rules_refresh_lock.lock().await;
         let fetched = self.rules_storage.get(&self.config.psl_url).await?;
         let arc = Arc::new(fetched);
         if let Ok(mut guard) = self.rules.write() {
@@ -209,6 +214,7 @@ impl DomainParser {
     /// Returns [`DomainParserError`] if fetching or parsing fails; the cache and active snapshot
     /// remain unchanged.
     pub async fn refresh_rules(&self) -> Result<Arc<Rules>, DomainParserError> {
+        let _guard = self.rules_refresh_lock.lock().await;
         let fetched = self.rules_storage.refresh(&self.config.psl_url).await?;
         let arc = Arc::new(fetched);
         if let Ok(mut guard) = self.rules.write() {
@@ -219,6 +225,7 @@ impl DomainParser {
 
     /// Evicts the cached Public Suffix List entry for the configured URL.
     pub async fn forget_rules(&self) -> bool {
+        let _guard = self.rules_refresh_lock.lock().await;
         self.rules_storage.delete(&self.config.psl_url).await
     }
 
@@ -229,6 +236,7 @@ impl DomainParser {
     ///
     /// Returns [`DomainParserError`] if fetching or parsing fails.
     pub async fn load_tlds(&self) -> Result<Arc<TopLevelDomains>, DomainParserError> {
+        let _guard = self.tlds_refresh_lock.lock().await;
         let fetched = self.tlds_storage.get(&self.config.iana_url).await?;
         let arc = Arc::new(fetched);
         if let Ok(mut guard) = self.tlds.write() {
@@ -244,6 +252,7 @@ impl DomainParser {
     ///
     /// Returns [`DomainParserError`] if fetching or parsing fails.
     pub async fn refresh_tlds(&self) -> Result<Arc<TopLevelDomains>, DomainParserError> {
+        let _guard = self.tlds_refresh_lock.lock().await;
         let fetched = self.tlds_storage.refresh(&self.config.iana_url).await?;
         let arc = Arc::new(fetched);
         if let Ok(mut guard) = self.tlds.write() {
@@ -254,6 +263,7 @@ impl DomainParser {
 
     /// Evicts the cached IANA TLD list entry for the configured URL.
     pub async fn forget_tlds(&self) -> bool {
+        let _guard = self.tlds_refresh_lock.lock().await;
         self.tlds_storage.delete(&self.config.iana_url).await
     }
 }

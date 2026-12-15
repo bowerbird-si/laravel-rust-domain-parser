@@ -56,9 +56,24 @@ impl ResolvedDomain {
             return Err(ResolveError::IdenticalSuffix { domain }.into());
         }
 
+        // Verify the supplied suffix actually matches the domain's trailing labels.
+        let domain_ascii = domain.without_root_label().to_ascii();
+        let suffix_ascii = suffix.to_ascii();
+        if domain_ascii.labels().get(..suffix_len) != Some(suffix_ascii.domain().labels()) {
+            return Err(ResolveError::MissingSuffix {
+                domain,
+                expected: suffix.kind(),
+            }
+            .into());
+        }
+
         let registrable_domain = domain.slice(offset as isize, Some(suffix_len + 1))?;
-        let second_level_domain = domain.slice((suffix_len + offset) as isize, Some(1))?;
-        let sub_domain = RegisteredName::parse_with_mode(domain.mode(), domain.value())?
+        let sld_rn = domain
+            .as_registered_name()
+            .slice((suffix_len + offset) as isize, Some(1))?;
+        let second_level_domain = Domain::from_validated_label(sld_rn);
+        let sub_domain = domain
+            .as_registered_name()
             .slice((suffix_len + 1 + offset) as isize, None)?;
 
         Ok(Self {
@@ -266,6 +281,10 @@ impl ResolvedDomain {
 
     /// Replaces the suffix component with `suffix`.
     ///
+    /// Note: this is a pure value-object mutation and does not re-evaluate Public Suffix List
+    /// rules; re-resolve mutated hostnames through [`Rules`](crate::Rules) before using them for
+    /// cookie or tenant isolation.
+    ///
     /// PHP equivalent: `ResolvedDomain::withSuffix($suffix)`.
     ///
     /// # Errors
@@ -329,6 +348,10 @@ impl ResolvedDomain {
     }
 
     /// Replaces the second-level domain label.
+    ///
+    /// Note: this is a pure value-object mutation and keeps the existing suffix without
+    /// re-evaluating Public Suffix List rules; re-resolve mutated hostnames through
+    /// [`Rules`](crate::Rules) before using them for cookie or tenant isolation.
     ///
     /// PHP equivalent: `ResolvedDomain::withSecondLevelDomain($label)`.
     ///

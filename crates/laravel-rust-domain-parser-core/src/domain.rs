@@ -14,28 +14,30 @@ fn parse_dotted_ipv4(host: &str) -> Option<String> {
     host.parse::<Ipv4Addr>().ok().map(|ip| ip.to_string())
 }
 
-/// Checks whether `host` is a non-canonical numeric IPv4 shorthand (such as `2130706433`,
-/// `0x7f000001`, `127.1`, or `0177.0.0.1` — 1 to 4 all-numeric decimal/octal/hex labels).
-fn is_shorthand_ipv4(host: &str) -> bool {
+/// Checks whether `host` ends in a WHATWG URL Standard §3.5 IPv4 number label (all ASCII digits,
+/// or `0x`/`0X` followed by zero or more ASCII hex digits, ignoring a single trailing root dot).
+///
+/// Per the WHATWG URL host parser, any hostname whose final non-empty label is a decimal or
+/// `0x`-prefixed IPv4 number is routed to the IPv4 parser (either interpreting shorthands such as
+/// `127.1`, `2130706433`, `0x`, `0x.0x`, `127.0x`, `0x7f000001`, and `0177.0.0.1` as IPv4
+/// addresses, or failing host parsing as in `foo.0x` and `example.123`). None of these are valid
+/// DNS domain names for cookie or tenant scoping.
+fn ends_in_whatwg_ipv4_number(host: &str) -> bool {
     let trimmed = host.strip_suffix('.').unwrap_or(host);
     if trimmed.is_empty() {
         return false;
     }
-    let parts: Vec<&str> = trimmed.split('.').collect();
-    if parts.is_empty() || parts.len() > 4 {
+    let last = trimmed.rsplit('.').next().unwrap_or("");
+    if last.is_empty() {
         return false;
     }
-    parts.iter().all(|part| is_ipv4_numeric_part(part))
-}
-
-fn is_ipv4_numeric_part(part: &str) -> bool {
-    if part.is_empty() {
-        return false;
+    if last.bytes().all(|b| b.is_ascii_digit()) {
+        return true;
     }
-    if let Some(hex) = part.strip_prefix("0x").or_else(|| part.strip_prefix("0X")) {
-        return !hex.is_empty() && hex.bytes().all(|b| b.is_ascii_hexdigit());
+    if let Some(hex) = last.strip_prefix("0x").or_else(|| last.strip_prefix("0X")) {
+        return hex.bytes().all(|b| b.is_ascii_hexdigit());
     }
-    part.bytes().all(|b| b.is_ascii_digit())
+    false
 }
 
 /// A parsed DNS registered name (host), which may be empty (`None`), the root label (`""`), a
@@ -626,19 +628,31 @@ impl Domain {
         }
     }
 
-    /// Wraps a [`RegisteredName`], rejecting IPv4 address literals (dotted-quad and numeric shorthands).
+    /// Wraps a [`RegisteredName`], rejecting IPv4 address literals and hosts ending in a WHATWG
+    /// URL Standard IPv4 number label.
     ///
     /// # Errors
     ///
-    /// Returns [`SyntaxError::UnsupportedIpAddress`] when `registered` is an IPv4 address.
+    /// Returns [`SyntaxError::UnsupportedIpAddress`] when `registered` is an IPv4 address or
+    /// browser-parsed IPv4/numeric-final-label host.
     pub fn from_registered_name(registered: RegisteredName) -> Result<Self, SyntaxError> {
         if let Some(val) = registered.value()
             && !val.is_empty()
-            && (parse_dotted_ipv4(val).is_some() || is_shorthand_ipv4(val))
         {
-            return Err(SyntaxError::UnsupportedIpAddress { host: val.to_owned() });
+            let ascii = registered.to_ascii();
+            let check = ascii.value().unwrap_or(val);
+            if parse_dotted_ipv4(check).is_some() || ends_in_whatwg_ipv4_number(check) {
+                return Err(SyntaxError::UnsupportedIpAddress { host: val.to_owned() });
+            }
         }
         Ok(Self { inner: registered })
+    }
+
+    /// Wraps a single already-validated DNS label extracted from a multi-label [`Domain`] (for
+    /// example an all-numeric registrant label such as `163` in `www.163.com`) without re-running
+    /// standalone host IPv4 checks.
+    pub(crate) fn from_validated_label(inner: RegisteredName) -> Self {
+        Self { inner }
     }
 
     /// Borrows the underlying [`RegisteredName`].

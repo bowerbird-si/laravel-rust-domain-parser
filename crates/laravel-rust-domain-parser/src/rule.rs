@@ -6,27 +6,44 @@ use laravel_rust_domain_parser_core::MAX_HOST_INPUT_BYTES;
 
 use crate::manager::DomainParser;
 
-/// Policy selecting which suffix section [`ValidDomain`] requires.
+/// Policy selecting which suffix list [`ValidDomain`] consults.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub enum DomainPolicy {
-    /// Requires a syntactically valid registrable domain whose suffix is known in the PSL (ICANN
-    /// or PRIVATE section).
+    /// Requires a syntactically valid registrable domain whose suffix is known in the combined
+    /// Public Suffix List (both ICANN and PRIVATE sections).
+    ///
+    /// Rejects bare ICANN suffixes (such as `co.uk`) and bare private suffixes (such as
+    /// `github.io`). Use this default policy for cookie scoping and shared-host tenant boundaries.
     #[default]
     KnownPublicSuffix,
-    /// Requires a registrable domain with a known ICANN public suffix.
+    /// Requires a registrable domain with a known ICANN public suffix (`Rules::get_icann_domain`).
+    ///
+    /// Consults ONLY the ICANN section: ignores PRIVATE rules, so shared-hosting suffixes such as
+    /// `github.io` are treated as registrable under `io`. Do not use this policy to establish
+    /// shared-host cookie or tenant isolation boundaries.
     Icann,
-    /// Requires a registrable domain with a known private public suffix.
+    /// Requires a registrable domain with a known private public suffix (`Rules::get_private_domain`).
+    ///
+    /// Rejects bare private suffixes (such as `github.io`) and rejects ICANN-only domains.
     Private,
-    /// Requires a registrable domain whose TLD is in the IANA Root Zone Database.
+    /// Requires a registrable domain whose TLD is in the IANA Root Zone Database
+    /// (`TopLevelDomains::get_iana_domain`).
+    ///
+    /// Consults ONLY single-label root-zone TLDs: ignores multi-label ICANN suffixes (`co.uk`)
+    /// and PRIVATE suffixes (`github.io`). Do not use this policy for cookie or tenant isolation.
     Iana,
-    /// Requires a syntactically valid registrable domain even if its TLD is unlisted.
+    /// Requires a syntactically valid registrable domain under the combined PSL, even if its TLD
+    /// is unlisted (`Rules::get_cookie_domain`).
+    ///
+    /// Rejects bare ICANN and private suffixes (such as `co.uk` and `github.io`) while allowing
+    /// multi-label domains under unlisted TLDs (such as `app.internal`).
     AnyRegistrable,
 }
 
 /// Laravel for Rust validation rule verifying that a field contains a valid, registrable domain
-/// name according to strict IDNA UTS #46, UTS #39 mixed-script safety, and the Public Suffix List
-/// or IANA Root Zone Database.
+/// name according to strict IDNA UTS #46, per-label script-mixing validation, and the selected
+/// [`DomainPolicy`].
 ///
 /// ```
 /// use laravel::prelude::*;
@@ -35,14 +52,16 @@ pub enum DomainPolicy {
 /// #[laravel::input]
 /// #[validate(anyone)]
 /// struct TenantForm {
-///     #[validate(required, ValidDomain::new().icann())]
+///     #[validate(required, ValidDomain::new())]
 ///     hostname: String,
 /// }
 /// ```
 ///
-/// The rule is non-implicit: missing or `null` optional fields pass unless combined with
-/// `required`. Non-string values, oversized inputs, IP addresses, bare public suffixes (such as
-/// `co.uk` or `github.io`), and mixed-script labels fail validation.
+/// The rule is non-implicit: missing, `null`, or empty optional fields pass unless combined with
+/// `required`. Non-string values, oversized inputs, IP addresses, and mixed-script labels fail
+/// validation under every policy. Bare suffix rejection depends on the selected [`DomainPolicy`]:
+/// use the default [`DomainPolicy::KnownPublicSuffix`] (combined ICANN + PRIVATE) to reject both
+/// ICANN and shared-hosting private suffixes such as `co.uk` and `github.io`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ValidDomain {
     policy: DomainPolicy,

@@ -62,6 +62,10 @@ pub struct DomainParserConfig {
     /// Allow plaintext `http://` list URLs (`DOMAIN_PARSER_ALLOW_HTTP`; `false` by default).
     #[env("DOMAIN_PARSER_ALLOW_HTTP", default = false)]
     pub allow_http: bool,
+    /// Require both complete ICANN and PRIVATE sections when loading cached or remote PSL
+    /// snapshots (`DOMAIN_PARSER_REQUIRE_BOTH_SECTIONS`; `true` by default).
+    #[env("DOMAIN_PARSER_REQUIRE_BOTH_SECTIONS", default = true)]
+    pub require_both_sections: bool,
 }
 
 impl DomainParserConfig {
@@ -88,8 +92,9 @@ impl DomainParserConfig {
     /// Returns the [`ParseLimits`] configured for Public Suffix List parsing.
     #[must_use]
     pub fn psl_parse_limits(&self) -> ParseLimits {
-        let mut limits = ParseLimits::default_psl();
+        let mut limits = ParseLimits::strict_psl();
         limits.max_bytes = self.psl_max_bytes;
+        limits.require_both_sections = self.require_both_sections;
         limits
     }
 
@@ -149,6 +154,7 @@ impl fmt::Debug for DomainParserConfig {
             .field("psl_max_bytes", &self.psl_max_bytes)
             .field("iana_max_bytes", &self.iana_max_bytes)
             .field("allow_http", &self.allow_http)
+            .field("require_both_sections", &self.require_both_sections)
             .finish()
     }
 }

@@ -71,22 +71,43 @@ impl Default for FetchLimits {
     }
 }
 
+/// Constant placeholder returned by [`redact_uri`] whenever the input lacks a valid
+/// `scheme://authority` structure, ensuring malformed credential-bearing values are never echoed.
+pub const REDACTED_INVALID_URI: &str = "<redacted-invalid-uri>";
+
 /// Redacts userinfo (`user:pass@`), query strings (`?token=...`), and fragments (`#...`) from a
 /// URI before placing it in errors or logs.
+///
+/// Malformed strings without a valid `scheme://host` structure return [`REDACTED_INVALID_URI`]
+/// so raw configuration values containing credentials or tokens are never echoed.
 #[must_use]
 pub fn redact_uri(uri: &str) -> String {
-    let without_frag = uri.split('#').next().unwrap_or(uri);
-    let without_query = without_frag.split('?').next().unwrap_or(without_frag);
-    if let Some((scheme, rest)) = without_query.split_once("://") {
-        let (authority, path) = match rest.find('/') {
-            Some(idx) => (&rest[..idx], &rest[idx..]),
-            None => (rest, ""),
-        };
-        let host = authority.rsplit('@').next().unwrap_or(authority);
-        format!("{scheme}://{host}{path}")
-    } else {
-        without_query.to_owned()
+    let trimmed = uri.trim();
+    if trimmed.is_empty() || trimmed.bytes().any(|b| b <= 0x20 || b == 0x7f) {
+        return REDACTED_INVALID_URI.to_owned();
     }
+    let without_frag = trimmed.split('#').next().unwrap_or(trimmed);
+    let without_query = without_frag.split('?').next().unwrap_or(without_frag);
+    let Some((scheme, rest)) = without_query.split_once("://") else {
+        return REDACTED_INVALID_URI.to_owned();
+    };
+    if scheme.is_empty()
+        || !scheme.as_bytes()[0].is_ascii_alphabetic()
+        || !scheme
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
+    {
+        return REDACTED_INVALID_URI.to_owned();
+    }
+    let (authority, path) = match rest.find('/') {
+        Some(idx) => (&rest[..idx], &rest[idx..]),
+        None => (rest, ""),
+    };
+    let host = authority.rsplit('@').next().unwrap_or(authority);
+    if host.is_empty() {
+        return REDACTED_INVALID_URI.to_owned();
+    }
+    format!("{scheme}://{host}{path}")
 }
 
 /// Validates a remote fetch URI against scheme and basic syntax policy.
@@ -117,14 +138,43 @@ pub fn validate_fetch_uri(uri: &str, allow_http: bool) -> Result<(), LoadResourc
     Ok(())
 }
 
-/// Computes a deterministic, collision-resistant cache key for `prefix` and `uri` using SHA-256
-/// over the ASCII-lowercased URI.
+/// Canonicalizes only RFC 3986 case-insensitive URI components (scheme and host) while preserving
+/// exact case of userinfo, path, query, and fragment so distinct case-sensitive resources never
+/// alias to the same cache key.
+fn canonicalize_uri_for_cache_key(uri: &str) -> String {
+    let Some((scheme, rest)) = uri.split_once("://") else {
+        return uri.to_owned();
+    };
+    let split_idx = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, tail) = rest.split_at(split_idx);
+    let scheme_lower = scheme.to_ascii_lowercase();
+    match authority.rsplit_once('@') {
+        Some((userinfo, hostport)) => {
+            format!(
+                "{scheme_lower}://{userinfo}@{}{tail}",
+                hostport.to_ascii_lowercase()
+            )
+        }
+        None => format!("{scheme_lower}://{}{tail}", authority.to_ascii_lowercase()),
+    }
+}
+
+/// Computes a deterministic, collision-resistant versioned (`v2:`) cache key for `prefix` and
+/// `uri` using SHA-256.
+///
+/// Only RFC 3986 case-insensitive components (scheme and host) are lowercased; userinfo, path,
+/// query, and fragment preserve exact case so authenticated or case-sensitive endpoints cannot
+/// share a cache entry.
 #[must_use]
 pub fn cache_key(prefix: &str, uri: &str) -> String {
-    let normalized = uri.to_ascii_lowercase();
-    let digest = sha256(normalized.as_bytes());
-    let mut out = String::with_capacity(prefix.len() + 64);
+    let canonical = canonicalize_uri_for_cache_key(uri);
+    let mut material = String::with_capacity(3 + canonical.len());
+    material.push_str("v2:");
+    material.push_str(&canonical);
+    let digest = sha256(material.as_bytes());
+    let mut out = String::with_capacity(prefix.len() + 3 + 64);
     out.push_str(prefix);
+    out.push_str("v2:");
     for byte in digest {
         use std::fmt::Write;
         let _ = write!(out, "{byte:02x}");

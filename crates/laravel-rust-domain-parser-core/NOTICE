@@ -43,9 +43,9 @@ v. 2.0 (see LICENSES/MPL-2.0.txt or https://mozilla.org/MPL/2.0/).
 --------------------------------------------------------------------------------
 IANA Root Zone Database Top-Level Domain List
 https://data.iana.org/TLD/tlds-alpha-by-domain.txt
+Provenance: https://www.iana.org/domains/root/files
 
-This package bundles a snapshot of the authoritative list of top-level domains
-published by the Internet Assigned Numbers Authority (IANA), operated by ICANN
-and PTI. IANA treats this factual root-zone registry as dedicated to the public
-domain; trademarks belonging to individual TLD registries remain governed by
-their respective owners.
+This package bundles a snapshot of the authoritative factual list of top-level
+domains published by the Internet Assigned Numbers Authority (IANA), operated by
+ICANN and Public Technical Identifiers (PTI). Trademarks belonging to individual
+TLD registries remain governed by their respective owners.

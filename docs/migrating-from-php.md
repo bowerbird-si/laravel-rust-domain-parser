@@ -52,9 +52,10 @@ fn main() -> Result<(), DomainParserError> {
 | `ResolvedDomain::fromICANN` / `fromPrivate` / `fromIANA` / `fromUnknown` | `ResolvedDomain::from_icann` / `from_private` / `from_iana` / `from_unknown` |
 | `Rules::fromString` / `Rules::fromPath` | `Rules::from_str_checked` / `Rules::from_path` / `Rules::bundled()` |
 | `Rules::resolve` / `getCookieDomain` / `getICANNDomain` / `getPrivateDomain` | `Rules::resolve` / `get_cookie_domain` / `get_icann_domain` / `get_private_domain` |
-| `TopLevelDomains::fromString` / `fromPath` | `TopLevelDomains::from_str_checked` / `from_path` / `TopLevelDomains::bundled()` |
+| `TopLevelDomains::fromString` / `fromPath` / `parse` | `TopLevelDomains::from_str_checked` / `from_path` / `parse` / `TopLevelDomains::bundled()` |
 | `TopLevelDomains::resolve` / `getIANADomain` | `TopLevelDomains::resolve` / `get_iana_domain` |
 | `ResourceUri::PUBLIC_SUFFIX_LIST_URI` / `TOP_LEVEL_DOMAIN_LIST_URI` | `PUBLIC_SUFFIX_LIST_URI` / `TOP_LEVEL_DOMAIN_LIST_URI` |
+| `Storage\PsrStorageFactory` | `StorageFactory` (`create_public_suffix_list_storage`, `create_top_level_domain_list_storage`) |
 | `Storage\RulesStorage` / `Storage\TopLevelDomainsStorage` | `RulesStorage` / `TopLevelDomainsStorage` / `DomainParser` |
 | `CannotProcessHost` | `DomainParserError` |
 | `SyntaxError` | `SyntaxError` |
@@ -67,9 +68,9 @@ fn main() -> Result<(), DomainParserError> {
 
 Every intentional difference is recorded as `diverged` in [`parity.toml`](../parity.toml):
 
-1. **Strict DNS, IDNA, and script validation (`domain.strict_validation`):** this package enforces DNS wire limits (253 ASCII bytes without root dot, 63 bytes per label, 127 labels), validates Punycode ACE labels on ASCII inputs, rejects percent-encoded ASCII bytes and non-STD3 punctuation, and rejects single-label cross-script homographs under the UTS #39 Highly Restrictive profile.
+1. **Strict DNS, IDNA, and script validation (`domain.strict_validation`):** this package enforces DNS wire limits (253 ASCII bytes without root dot, 63 bytes per label, 127 labels), UTS #46 STD3/hyphen 3–4/BiDi/joiner and ACE round-trip validation on both ASCII and Unicode inputs (lowercasing plain uppercase inputs in `to_unicode`), WHATWG URL Standard §3.5 IPv4/numeric-final-label exclusion on `Domain`, percent-encoded ASCII byte rejection, and a per-label script-mixing policy inspired by UTS #39 using Unicode `Script` and `Script_Extensions` (single-script labels plus standard Latin + CJK profiles; not the full UTS #39 Identifier Profile or confusable skeleton algorithm).
 2. **Mozilla PSL Formal Algorithm in both sections (`rules.icann_formal_algorithm`):** both ICANN and private sections match only explicit rules, wildcards, and exceptions; unlisted intermediate labels are not treated as ICANN suffixes.
-3. **Bounded list loading and safe HTTP defaults (`rules.bounded_loading`):** list loaders enforce default byte and entry caps (`4 MiB` / `200,000` rules for PSL; `512 KiB` / `50,000` entries for IANA), require `https://` by default, disable HTTP redirects, and redact URI credentials and query strings in errors.
+3. **Bounded list loading and safe HTTP defaults (`rules.bounded_loading`):** list loaders enforce default byte, entry, and label-depth caps (`4 MiB` / `200,000` rules for PSL; `512 KiB` / `50,000` entries for IANA), require complete ordered PSL sections (both ICANN and PRIVATE on cached and remote snapshots by default) and non-empty IANA lists, enforce the PSL single-leftmost-wildcard grammar, use versioned case-preserving cache keys, require `https://` by default, disable HTTP redirects, enable origin-only request tracing redaction, and redact malformed or credential-bearing URIs.
 4. **Rust value semantics instead of `__set_state()` (`php.set_state`):** PHP's `var_export` / `__set_state` hook is replaced by `Clone`, `PartialEq`, `Eq`, and optional `serde` serialization.
 
 ## Migration traps

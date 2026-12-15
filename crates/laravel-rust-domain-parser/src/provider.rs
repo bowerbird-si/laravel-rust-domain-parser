@@ -172,7 +172,7 @@ fn default_initial_rules() -> laravel::Result<Rules> {
 
 #[cfg(not(feature = "bundled-lists"))]
 fn default_initial_rules() -> laravel::Result<Rules> {
-    Rules::from_str_checked("").map_err(|err| laravel::Error::msg(err.to_string()))
+    Ok(Rules::empty())
 }
 
 #[cfg(feature = "bundled-lists")]
@@ -182,6 +182,5 @@ fn default_initial_tlds() -> laravel::Result<TopLevelDomains> {
 
 #[cfg(not(feature = "bundled-lists"))]
 fn default_initial_tlds() -> laravel::Result<TopLevelDomains> {
-    TopLevelDomains::from_str_checked("# Version 0, Last Updated Thu Jan 01 00:00:00 1970 UTC\n")
-        .map_err(|err| laravel::Error::msg(err.to_string()))
+    Ok(TopLevelDomains::empty())
 }

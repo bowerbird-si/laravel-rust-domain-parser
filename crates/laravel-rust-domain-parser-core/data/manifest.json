@@ -12,7 +12,8 @@
   "iana_top_level_domains": {
     "file": "crates/laravel-rust-domain-parser-core/data/tlds-alpha-by-domain.txt",
     "source_url": "https://data.iana.org/TLD/tlds-alpha-by-domain.txt",
-    "license": "Public Domain (IANA factual root-zone registry)",
+    "provenance_url": "https://www.iana.org/domains/root/files",
+    "notes": "Authoritative factual root-zone TLD list published by IANA",
     "version": "2026121500",
     "last_updated": "Tue Dec 15 07:07:01 2026 UTC",
     "bytes": 9512,
@@ -20,7 +21,8 @@
   },
   "psl_test_vectors": {
     "file": "crates/laravel-rust-domain-parser-core/tests/data/psl_tests.txt",
-    "source_url": "https://raw.githubusercontent.com/publicsuffix/list/main/tests/tests.txt",
+    "source_url": "https://raw.githubusercontent.com/publicsuffix/list/52389f110536e0a394bb64e93ed532183506f2da/tests/tests.txt",
+    "commit": "52389f110536e0a394bb64e93ed532183506f2da",
     "license": "CC0-1.0",
     "bytes": 2320,
     "sha256": "61a3a502cf471d1a919d5e43c10e910023b0c4230e1db506f8e2ff0b47d2234e"

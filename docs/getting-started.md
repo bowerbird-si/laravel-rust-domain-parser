@@ -58,7 +58,7 @@ use laravel_rust_domain_parser::{DomainParserServiceProvider, ValidDomain};
 #[laravel::input]
 #[validate(anyone)]
 struct TenantHostname {
-    #[validate(required, ValidDomain::new().icann())]
+    #[validate(required, ValidDomain::new())]
     hostname: String,
 }
 

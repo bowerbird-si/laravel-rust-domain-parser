@@ -59,11 +59,12 @@ pub use resolved::ResolvedDomain;
 pub use rules::{DEFAULT_MAX_PSL_BYTES, DEFAULT_MAX_PSL_RULES, ParseLimits, Rules};
 pub use storage::{
     BoxFuture, DEFAULT_CACHE_TTL, DEFAULT_FETCH_TIMEOUT, FetchLimits, MemoryCache, PUBLIC_SUFFIX_LIST_URI,
-    RulesCache, RulesClient, RulesStorage, TOP_LEVEL_DOMAIN_LIST_URI, TopLevelDomainsCache,
-    TopLevelDomainsClient, TopLevelDomainsStorage, cache_key, redact_uri, validate_fetch_uri,
+    REDACTED_INVALID_URI, RulesCache, RulesClient, RulesStorage, TOP_LEVEL_DOMAIN_LIST_URI,
+    TopLevelDomainsCache, TopLevelDomainsClient, TopLevelDomainsStorage, cache_key, redact_uri,
+    validate_fetch_uri,
 };
 pub use suffix::{Suffix, SuffixKind};
-pub use tlds::{Timestamp, TopLevelDomains};
+pub use tlds::{ParsedTopLevelDomains, Timestamp, TopLevelDomains};
 
 /// The version of this crate.
 ///
