@@ -12,7 +12,7 @@ It resolves hostnames into suffix, second-level domain, registrable domain, and 
 
 ```toml
 [dependencies]
-laravel-rust-domain-parser = "0.1"
+laravel-rust-domain-parser = "0.2"
 ```
 
 ```rust
@@ -81,7 +81,7 @@ Every deliberate difference recorded as `diverged` in [`parity.toml`](https://gi
 
 ## Installation and configuration
 
-Use `laravel-rust-domain-parser` in Laravel for Rust 0.3 applications, or `laravel-rust-domain-parser-core` when you need only the framework-free parser. Register `DomainParserServiceProvider` to load `DOMAIN_PARSER_*` environment settings, expose the `DomainParser` singleton with cache-backed PSL and IANA refreshers, and enable the `ValidDomain` validation rule.
+Use `laravel-rust-domain-parser` in Laravel for Rust 0.4 applications, or `laravel-rust-domain-parser-core` when you need only the framework-free parser. Register `DomainParserServiceProvider` to load `DOMAIN_PARSER_*` environment settings, expose the `DomainParser` singleton with cache-backed PSL and IANA refreshers, and enable the `ValidDomain` validation rule.
 
 See [Getting started](docs/getting-started.md) and [Configuration and validation](docs/configuration.md) for all environment variables, cache settings, and validation policies.
 
@@ -90,7 +90,7 @@ See [Getting started](docs/getting-started.md) and [Configuration and validation
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-domain-parser` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-domain-parser` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 | `laravel-rust-domain-parser-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 

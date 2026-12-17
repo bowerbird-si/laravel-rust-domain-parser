@@ -5,7 +5,7 @@ Install `laravel-rust-domain-parser`, resolve a domain against the bundled Publi
 ## Prerequisites
 
 - Rust 1.99 or newer (edition 2024)
-- A Laravel for Rust 0.3 application (for the adapter crate; `laravel-rust-domain-parser-core` has no framework dependency)
+- A Laravel for Rust 0.4 application (for the adapter crate; `laravel-rust-domain-parser-core` has no framework dependency)
 
 ## Install
 
