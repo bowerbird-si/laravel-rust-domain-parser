@@ -24,7 +24,7 @@ serde = ["laravel-rust-domain-parser-core/serde"]
 [dependencies]
 futures-util.workspace = true
 laravel-rust.workspace = true
-laravel-rust-domain-parser-core = { version = "0.2.0", path = "../laravel-rust-domain-parser-core", default-features = false }
+laravel-rust-domain-parser-core = { version = "0.3.0", path = "../laravel-rust-domain-parser-core", default-features = false }
 tokio = { workspace = true, features = ["time"] }
 tracing.workspace = true
 

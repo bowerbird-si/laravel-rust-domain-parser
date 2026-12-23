@@ -1,7 +1,7 @@
 # laravel-rust-domain-parser
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-domain-parser/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-domain-parser/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-domain-parser?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-domain-parser) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-domain-parser?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-domain-parser) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20166%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT AND MPL-2.0](https://img.shields.io/badge/licence-MIT%20AND%20MPL--2.0-blue?style=flat)](#status-and-licence)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-domain-parser/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-domain-parser/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-domain-parser?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-domain-parser) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-domain-parser?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-domain-parser) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20166%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT AND MPL-2.0](https://img.shields.io/badge/licence-MIT%20AND%20MPL--2.0-blue?style=flat)](#status-and-licence) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Rust port of [`jeremykendall/php-domain-parser`](https://github.com/jeremykendall/php-domain-parser): Public Suffix List and IANA root-zone domain parser.
@@ -12,7 +12,7 @@ It resolves hostnames into suffix, second-level domain, registrable domain, and 
 
 ```toml
 [dependencies]
-laravel-rust-domain-parser = "0.2"
+laravel-rust-domain-parser = "0.3"
 ```
 
 ```rust
@@ -81,7 +81,7 @@ Every deliberate difference recorded as `diverged` in [`parity.toml`](https://gi
 
 ## Installation and configuration
 
-Use `laravel-rust-domain-parser` in Laravel for Rust 0.4 applications, or `laravel-rust-domain-parser-core` when you need only the framework-free parser. Register `DomainParserServiceProvider` to load `DOMAIN_PARSER_*` environment settings, expose the `DomainParser` singleton with cache-backed PSL and IANA refreshers, and enable the `ValidDomain` validation rule.
+Use `laravel-rust-domain-parser` in Laravel for Rust 0.5 applications, or `laravel-rust-domain-parser-core` when you need only the framework-free parser. Register `DomainParserServiceProvider` to load `DOMAIN_PARSER_*` environment settings, expose the `DomainParser` singleton with cache-backed PSL and IANA refreshers, and enable the `ValidDomain` validation rule.
 
 See [Getting started](docs/getting-started.md) and [Configuration and validation](docs/configuration.md) for all environment variables, cache settings, and validation policies.
 
@@ -90,7 +90,7 @@ See [Getting started](docs/getting-started.md) and [Configuration and validation
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-domain-parser` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
+| `laravel-rust-domain-parser` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
 | `laravel-rust-domain-parser-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 

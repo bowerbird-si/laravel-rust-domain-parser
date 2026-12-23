@@ -1,6 +1,6 @@
 tagline = "Rust port of jeremykendall/php-domain-parser: Public Suffix List and IANA root-zone domain parser."
 lead = "Resolves hostnames against the Mozilla Public Suffix List (ICANN and private sections) and the IANA Root Zone Database with strict IDNA UTS #46 normalization, per-label mixed-script rejection, bounded list loaders, and a Laravel for Rust adapter with cache-backed refreshing and the ValidDomain rule. Verified against 166 PHP fixtures and official PSL test vectors."
-install = "cargo add laravel-rust-domain-parser@0.1"
+install = "cargo add laravel-rust-domain-parser@0.3"
 
 [[feature]]
 title = "ICANN, private, and IANA resolution"
